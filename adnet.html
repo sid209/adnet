@@ -2611,8 +2611,13 @@ function closeSidebar(){
   $('#sidebar').classList.remove('open');
   $('#sidebarBackdrop').classList.remove('open');
 }
+function setHash(view){
+  try{ history.replaceState(null, '', '#' + view); }catch(e){}
+}
 function showView(view){
-  const meta = VIEW_META[view] || VIEW_META.overview;
+  if(!VIEW_META[view]) view = 'overview';
+  const meta = VIEW_META[view];
+  setHash(view);
   $$('.nav-item').forEach(n => n.classList.toggle('active', n.dataset.view === view));
   $$('.mtab').forEach(t => t.classList.toggle('active',
     t.dataset.view === view || (t.dataset.view === 'campaigns' && (view === 'email' || view === 'comment'))));
@@ -2875,6 +2880,12 @@ function bindEvents(){
   window.addEventListener('resize', () => {
     if($('#countryPanel').classList.contains('open')) closeCountryPanel();
   });
+
+  /* deep links (#admin, #wallet, …) */
+  window.addEventListener('hashchange', () => {
+    const v = (location.hash || '').slice(1);
+    if(VIEW_META[v]) showView(v);
+  });
 }
 
 /* ============================================================
@@ -2897,6 +2908,8 @@ function init(){
   renderCampaigns();
   updateCounts();
   startSim();
+  const initialView = (location.hash || '').slice(1);
+  if(initialView && VIEW_META[initialView]) showView(initialView);
 }
 init();
 
