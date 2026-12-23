@@ -1,0 +1,2714 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>AdNet — Multi-Format Ad Network</title>
+<style>
+/* ============================================================
+   TOKENS — LIGHT (default) & DARK
+   ============================================================ */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+:root,
+[data-theme="light"]{
+  --bg:#f4f6fb; --bg2:#ffffff; --panel:#ffffff; --panel2:#f1f4fa;
+  --line:#e3e8f0; --line2:#cfd8e6;
+  --text:#0f172a; --muted:#64748b; --dim:#94a3b8;
+  --accent:#FF8049; --accent2:#E8631F; --accent-deep:#C84E10;
+  --green:#16a34a; --yellow:#d97706; --red:#dc2626; --pink:#db2777;
+  --cyan:#0284c7;
+  --topbar-bg:rgba(255,255,255,.88);
+  --code-bg:#0f172a;
+  --code-text:#86efac;
+  --modal-bg:#ffffff;
+  --toast-bg:#0f172a;
+  --hover-row:rgba(15,23,42,.03);
+  --r:14px;
+}
+
+[data-theme="dark"]{
+  --bg:#0b0e14; --bg2:#11151f; --panel:#151a26; --panel2:#1b2130;
+  --line:#232b3d; --line2:#2c3550;
+  --text:#e6ebf5; --muted:#8b97ad; --dim:#5d687d;
+  --accent:#FF8049; --accent2:#FFB380; --accent-deep:#E8631F;
+  --green:#22c55e; --yellow:#f5b942; --red:#ef4444; --pink:#ec4899;
+  --cyan:#67e8f9;
+  --topbar-bg:rgba(11,14,20,.86);
+  --code-bg:#080b11;
+  --code-text:#8fe3b0;
+  --modal-bg:#151a26;
+  --toast-bg:#1e2536;
+  --hover-row:rgba(255,255,255,.018);
+}
+
+html,body{height:100%}
+body{
+  font-family:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+  background:var(--bg);color:var(--text);font-size:14px;line-height:1.5;
+  -webkit-font-smoothing:antialiased;overflow-x:hidden;
+  -webkit-tap-highlight-color:transparent;
+  transition:background .2s,color .2s;
+}
+button,input,select,textarea{font:inherit;color:inherit}
+::placeholder{color:var(--dim);opacity:.85}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--line2);border-radius:8px;border:2px solid var(--bg)}
+::-webkit-scrollbar-thumb:hover{background:var(--muted)}
+
+/* ============================================================
+   LAYOUT
+   ============================================================ */
+.app{display:grid;grid-template-columns:230px 1fr;min-height:100vh}
+.sidebar{
+  background:var(--bg2);border-right:1px solid var(--line);
+  padding:18px 12px;position:sticky;top:0;height:100vh;overflow-y:auto;
+  display:flex;flex-direction:column;gap:6px;
+}
+.brand{display:flex;align-items:center;gap:10px;padding:6px 10px 18px}
+.brand-mark{
+  width:34px;height:34px;border-radius:10px;flex:none;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  display:grid;place-items:center;font-weight:800;color:#fff;font-size:16px;
+  box-shadow:0 6px 18px rgba(255,128,73,.4);
+}
+.brand-name{font-weight:700;font-size:15px;letter-spacing:-.01em}
+.brand-sub{font-size:10.5px;color:var(--dim);letter-spacing:.08em;text-transform:uppercase}
+
+.nav-label{font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:var(--dim);
+  padding:14px 12px 6px;font-weight:700}
+.nav-item{
+  display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;
+  color:var(--muted);cursor:pointer;font-weight:500;font-size:13.5px;
+  transition:background .15s,color .15s;user-select:none;position:relative;
+}
+.nav-item:hover{background:var(--panel2);color:var(--text)}
+.nav-item.active{
+  background:linear-gradient(90deg,rgba(255,128,73,.2),rgba(255,179,128,.05));
+  color:var(--accent2);box-shadow:inset 2px 0 0 var(--accent);font-weight:650;
+}
+[data-theme="light"] .nav-item.active{color:var(--accent-deep)}
+.nav-item .ico{width:18px;text-align:center;font-size:14px;flex:none}
+.nav-item .count{margin-left:auto;font-size:10.5px;background:var(--panel2);
+  color:var(--muted);padding:1px 7px;border-radius:99px;font-weight:600}
+
+.sidebar-foot{margin-top:auto;padding:14px 12px;border-top:1px solid var(--line);
+  font-size:11px;color:var(--dim);line-height:1.6}
+.sidebar-foot b{color:var(--muted)}
+
+.sidebar-backdrop{display:none}
+
+.main{display:flex;flex-direction:column;min-width:0}
+.topbar{
+  display:flex;align-items:center;gap:14px;padding:12px 24px;
+  border-bottom:1px solid var(--line);background:var(--topbar-bg);
+  backdrop-filter:blur(12px);position:sticky;top:0;z-index:60;
+}
+.topbar h1{font-size:16px;font-weight:650;letter-spacing:-.01em;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.topbar .crumb{font-size:12px;color:var(--dim)}
+.topbar-right{margin-left:auto;display:flex;align-items:center;gap:8px;flex:none}
+.live-dot{width:7px;height:7px;border-radius:50%;background:var(--green);
+  box-shadow:0 0 0 0 rgba(34,197,94,.6);animation:pulse 2s infinite}
+@keyframes pulse{70%{box-shadow:0 0 0 7px rgba(34,197,94,0)}100%{box-shadow:0 0 0 0 rgba(34,197,94,0)}}
+.live-txt{font-size:11.5px;color:var(--muted);display:flex;align-items:center;gap:6px}
+
+.icon-btn{
+  width:36px;height:36px;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;
+  background:var(--panel2);border:1px solid var(--line2);cursor:pointer;
+  font-size:15px;transition:.15s;flex:none;padding:0;
+}
+.icon-btn:hover{border-color:var(--accent);color:var(--accent)}
+
+.balance-btn{
+  display:inline-flex;align-items:center;gap:6px;
+  background:rgba(255,128,73,.12);border:1px solid rgba(255,128,73,.35);
+  color:var(--accent2);padding:8px 12px;
+}
+.balance-btn:hover{background:rgba(255,128,73,.2);border-color:rgba(255,128,73,.55)}
+.bal-ico{font-size:13px}
+.bal-amount{font-weight:750;font-variant-numeric:tabular-nums;color:var(--text);font-size:12.5px}
+.bal-sep{color:var(--dim)}
+.bal-label{font-size:12px;font-weight:650;color:var(--accent2)}
+
+.hamburger{
+  display:none;align-items:center;justify-content:center;flex-direction:column;gap:4px;
+  width:38px;height:38px;border-radius:10px;background:var(--panel2);
+  border:1px solid var(--line2);cursor:pointer;flex:none;padding:0;
+}
+.hamburger span{display:block;width:16px;height:2px;background:var(--text);border-radius:2px}
+
+.view{display:none;padding:24px;max-width:1280px;width:100%}
+.view.active{display:block;animation:fade .2s ease}
+@keyframes fade{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+
+.view-head{margin-bottom:20px}
+.view-head h2{font-size:20px;font-weight:700;letter-spacing:-.02em;margin-bottom:4px}
+.view-head p{color:var(--muted);font-size:13px;max-width:680px}
+.view-head.split{display:flex;align-items:flex-start;gap:16px;flex-wrap:wrap}
+.view-head.split > div{flex:1;min-width:260px}
+
+/* ============================================================
+   PRIMITIVES
+   ============================================================ */
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:18px}
+.card-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;gap:12px;flex-wrap:wrap}
+.card-h h3{font-size:13.5px;font-weight:650}
+.card-h .sub{font-size:11.5px;color:var(--dim)}
+
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:9px 14px;border-radius:9px;
+  border:1px solid var(--line2);background:var(--panel2);color:var(--text);
+  font-size:12.5px;font-weight:600;cursor:pointer;transition:.15s;white-space:nowrap;
+  min-height:36px;
+}
+.btn:hover{border-color:var(--accent);color:var(--accent)}
+[data-theme="light"] .btn:hover{color:var(--accent-deep)}
+.btn.primary{background:linear-gradient(135deg,var(--accent),#FF9A6B);border-color:transparent;
+  color:#fff;box-shadow:0 6px 16px rgba(255,128,73,.3)}
+.btn.primary:hover{filter:brightness(1.07);color:#fff}
+.btn.ghost{background:transparent}
+.btn.sm{padding:6px 10px;font-size:11.5px;border-radius:7px;min-height:32px}
+.btn.danger{color:#fca5a5;border-color:rgba(239,68,68,.35);background:rgba(239,68,68,.08)}
+[data-theme="light"] .btn.danger{color:#dc2626;border-color:rgba(220,38,38,.3);background:rgba(220,38,38,.06)}
+
+.pill{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:99px;
+  font-size:10.5px;font-weight:700;letter-spacing:.02em;text-transform:capitalize;white-space:nowrap}
+.pill.active{background:rgba(34,197,94,.14);color:#16a34a}
+.pill.paused{background:rgba(245,185,66,.16);color:#d97706}
+.pill.draft{background:rgba(139,151,173,.14);color:var(--muted)}
+.pill.approved{background:rgba(255,128,73,.16);color:var(--accent2)}
+
+.chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;
+  background:var(--panel2);border:1px solid var(--line);font-size:11.5px;color:var(--muted);
+  font-weight:600;cursor:pointer;transition:.15s;min-height:32px;user-select:none}
+.chip:hover{color:var(--text);border-color:var(--line2)}
+.chip.on{background:rgba(255,128,73,.16);border-color:rgba(255,128,73,.5);color:var(--accent2)}
+.chip-row{display:flex;gap:8px;flex-wrap:wrap}
+
+.table-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;
+  color:var(--dim);padding:10px 9px;border-bottom:1px solid var(--line);font-weight:700;white-space:nowrap}
+td{padding:11px 9px;border-bottom:1px solid var(--line);font-size:13px;vertical-align:middle}
+tbody tr:hover td{background:var(--hover-row)}
+tbody tr:last-child td{border-bottom:0}
+.num{font-variant-numeric:tabular-nums;font-weight:600}
+.muted{color:var(--muted)}
+
+input[type=text],input[type=number],input[type=url],select,textarea{
+  width:100%;padding:10px 12px;border-radius:9px;background:var(--bg2);
+  border:1px solid var(--line2);color:var(--text);font-size:13px;outline:none;transition:.15s;
+  min-height:40px;
+}
+textarea{min-height:64px;resize:vertical}
+input:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(255,128,73,.18)}
+label{display:block;font-size:11.5px;font-weight:600;color:var(--muted);margin-bottom:6px}
+.field{margin-bottom:14px}
+.field label .opt{font-weight:500;color:var(--dim);text-transform:none;letter-spacing:0}
+.field .req{color:var(--accent2);font-weight:700;margin-left:2px}
+
+.balance-hint{font-size:11px;color:var(--dim);margin-top:6px;
+  display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.balance-hint.warn{color:#dc2626}
+.balance-hint b{font-variant-numeric:tabular-nums}
+.bh-link{color:var(--accent2);cursor:pointer;font-weight:650;text-decoration:underline;
+  background:none;border:0;padding:0;font-size:11px}
+
+/* ============================================================
+   CAMPAIGN TYPE SELECTOR (3 distinct types)
+   ============================================================ */
+.ctype-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.ctype-btn{
+  display:flex;flex-direction:column;align-items:flex-start;gap:4px;
+  padding:10px 11px;border-radius:10px;background:var(--bg2);
+  border:1px solid var(--line2);cursor:pointer;text-align:left;transition:.15s;min-height:74px;
+}
+.ctype-btn:hover{border-color:var(--accent)}
+.ctype-btn.on{background:rgba(255,128,73,.12);border-color:rgba(255,128,73,.65)}
+.ctype-btn .ct-ico{font-size:16px;line-height:1}
+.ctype-btn .ct-name{font-size:12px;font-weight:700;color:var(--text);line-height:1.25}
+.ctype-btn.on .ct-name{color:var(--accent2)}
+.ctype-btn .ct-desc{font-size:10px;color:var(--dim);line-height:1.35}
+
+.ctype-chip{
+  display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:6px;
+  background:var(--panel2);border:1px solid var(--line);
+  color:var(--muted);font-size:10.5px;font-weight:650;white-space:nowrap;
+}
+.ctype-chip.ctype-ad{background:rgba(255,128,73,.14);color:var(--accent2);border-color:rgba(255,128,73,.3)}
+.ctype-chip.ctype-email{background:rgba(2,132,199,.12);color:var(--cyan);border-color:rgba(2,132,199,.28)}
+.ctype-chip.ctype-comment{background:rgba(22,163,74,.12);color:var(--green);border-color:rgba(22,163,74,.28)}
+
+/* ============================================================
+   BID MODEL
+   ============================================================ */
+.bid-row{display:flex;gap:8px;margin-bottom:8px}
+.bid-btn{
+  flex:1;padding:8px 10px;border-radius:9px;background:var(--bg2);border:1px solid var(--line2);
+  font-size:12px;font-weight:700;cursor:pointer;color:var(--muted);transition:.15s;min-height:36px;
+}
+.bid-btn:hover{color:var(--text);border-color:var(--line2)}
+.bid-btn.on{background:rgba(255,128,73,.14);border-color:rgba(255,128,73,.55);color:var(--accent2)}
+
+/* ============================================================
+   OFFER MODE + LIST
+   ============================================================ */
+.offer-mode-row{display:flex;gap:8px;margin-bottom:10px}
+.offer-mode-btn{
+  flex:1;display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  padding:9px 10px;border-radius:9px;background:var(--bg2);border:1px solid var(--line2);
+  font-size:12px;font-weight:650;cursor:pointer;color:var(--muted);transition:.15s;min-height:38px;
+}
+.offer-mode-btn:hover{color:var(--text);border-color:var(--line2)}
+.offer-mode-btn.on{background:rgba(255,128,73,.14);border-color:rgba(255,128,73,.55);color:var(--accent2)}
+
+.offer-list{display:flex;flex-direction:column;gap:6px}
+.offer-row{
+  display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;
+  background:var(--bg2);border:1px solid var(--line2);cursor:pointer;text-align:left;
+  transition:.15s;width:100%;
+}
+.offer-row:hover{border-color:var(--accent)}
+.offer-row.on{background:rgba(255,128,73,.12);border-color:rgba(255,128,73,.65)}
+.offer-row .or-emoji{font-size:16px;flex:none;line-height:1}
+.offer-row .or-main{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:2px}
+.offer-row .or-name{font-weight:650;font-size:12.5px;color:var(--text);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.offer-row.on .or-name{color:var(--accent2)}
+.offer-row .or-meta{font-size:10px;color:var(--dim);display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.offer-row .or-right{display:flex;flex-direction:column;align-items:flex-end;gap:2px;flex:none}
+.offer-row .or-cvr{font-size:11px;font-weight:700;color:var(--green);white-space:nowrap}
+.offer-row .or-payout{font-size:10px;color:var(--dim);white-space:nowrap}
+
+.or-type{
+  font-size:9px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;
+  padding:1px 5px;border-radius:4px;background:var(--panel2);color:var(--muted);
+  border:1px solid var(--line);white-space:nowrap;
+}
+.offer-row.on .or-type{background:rgba(255,128,73,.18);color:var(--accent2);border-color:rgba(255,128,73,.45)}
+.or-rotator{font-size:9px;font-weight:700;color:var(--cyan);white-space:nowrap}
+.offer-row.on .or-rotator{color:var(--accent2)}
+
+.custom-offer-hint{
+  display:flex;align-items:flex-start;gap:8px;
+  padding:10px 12px;border-radius:9px;
+  background:rgba(34,197,94,.08);
+  border:1px solid rgba(34,197,94,.28);
+  font-size:11.5px;color:var(--green);line-height:1.55;
+  margin-top:10px;
+}
+.custom-offer-hint .coh-ico{font-size:14px;flex:none;line-height:1.2}
+.custom-offer-hint b{font-weight:700}
+
+.pricing-note{margin-top:8px;padding:10px 12px;border-radius:9px;background:rgba(255,128,73,.08);
+  border:1px solid rgba(255,128,73,.25);font-size:11.5px;color:var(--muted);line-height:1.6}
+.pricing-note b{color:var(--accent2);font-variant-numeric:tabular-nums}
+.pricing-note .pn-sub{display:block;margin-top:4px;color:var(--dim)}
+.pricing-note .pn-sub b{color:var(--green)}
+
+
+.offer-chip{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:6px;
+  background:rgba(255,128,73,.14);color:var(--accent2);font-size:10.5px;font-weight:650;white-space:nowrap}
+.rev-chip{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:6px;
+  background:rgba(34,197,94,.12);color:var(--green);font-size:10.5px;font-weight:650;white-space:nowrap}
+.prelander-chip{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:6px;
+  background:rgba(34,197,94,.12);color:var(--green);font-size:10.5px;font-weight:650;white-space:nowrap}
+.bid-chip{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:6px;
+  background:var(--panel2);color:var(--muted);font-size:10.5px;font-weight:650;white-space:nowrap;
+  border:1px solid var(--line)}
+.optimize-chip{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:6px;
+  background:rgba(2,132,199,.12);color:var(--cyan);font-size:10.5px;font-weight:650;white-space:nowrap}
+
+/* ============================================================
+   COUNTRY PICKER
+   ============================================================ */
+.picker{position:relative}
+.picker-btn{
+  width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:10px 12px;border-radius:9px;background:var(--bg2);border:1px solid var(--line2);
+  color:var(--text);font-size:13px;cursor:pointer;text-align:left;transition:.15s;min-height:40px;
+}
+.picker-btn:hover{border-color:var(--accent)}
+.picker-btn .caret{color:var(--dim);font-size:10px;flex:none;transition:transform .18s}
+.picker-btn.is-open .caret{transform:rotate(180deg)}
+.picker-btn.is-open{border-color:var(--accent);box-shadow:0 0 0 3px rgba(255,128,73,.14)}
+#countryBtnLabel{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.picker-panel{
+  position:fixed;z-index:420;background:var(--panel);
+  border:1px solid var(--line2);border-radius:12px;
+  box-shadow:0 24px 60px rgba(0,0,0,.4);display:none;overflow:hidden;
+}
+.picker-panel.open{display:block;animation:fade .14s ease}
+.picker-search{padding:10px 10px 9px;border-bottom:1px solid var(--line)}
+.picker-search input{padding:8px 11px;font-size:12.5px;border-radius:8px;min-height:36px}
+.picker-actions{display:flex;gap:7px;padding:8px 10px;border-bottom:1px solid var(--line)}
+.picker-actions button{
+  flex:1;padding:7px;border-radius:7px;background:var(--panel2);
+  border:1px solid var(--line);font-size:11px;font-weight:650;cursor:pointer;
+  color:var(--muted);transition:.15s;min-height:32px;
+}
+.picker-actions button:hover{color:var(--text);border-color:var(--line2)}
+.picker-list{max-height:236px;overflow-y:auto;padding:6px;-webkit-overflow-scrolling:touch}
+.picker-item{
+  display:flex;align-items:center;gap:9px;padding:9px 10px;border-radius:8px;
+  cursor:pointer;font-size:12.5px;color:var(--text);user-select:none;
+}
+.picker-item:hover{background:var(--panel2)}
+.picker-item input{width:15px;height:15px;accent-color:var(--accent);cursor:pointer;flex:none}
+.picker-item.ww{
+  color:var(--accent2);font-weight:650;margin-bottom:4px;padding-bottom:10px;
+  border-bottom:1px solid var(--line);border-radius:8px 8px 0 0;
+}
+.picker-empty{padding:20px;text-align:center;font-size:12px;color:var(--dim)}
+
+/* ============================================================
+   DASHBOARD STATS
+   ============================================================ */
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-bottom:18px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);
+  padding:16px 18px;position:relative;overflow:hidden}
+.stat::after{content:'';position:absolute;inset:0;background:radial-gradient(500px 110px at 100% 0%,rgba(255,128,73,.12),transparent 70%);pointer-events:none}
+.stat .k{font-size:10.5px;color:var(--dim);text-transform:uppercase;letter-spacing:.08em;font-weight:700}
+.stat .v{font-size:25px;font-weight:750;letter-spacing:-.03em;margin:6px 0 2px;font-variant-numeric:tabular-nums}
+.stat .d{font-size:11.5px;color:var(--muted);display:flex;align-items:center;gap:5px}
+.stat.balance .v{color:var(--accent2)}
+
+.card + .card{margin-top:16px}
+
+
+/* ============================================================
+   MODAL
+   ============================================================ */
+.overlay{position:fixed;inset:0;background:rgba(5,7,11,.55);backdrop-filter:blur(5px);
+  z-index:300;display:none;align-items:center;justify-content:center;padding:22px}
+.overlay.open{display:flex;animation:fade .18s ease}
+.modal{background:var(--modal-bg);border:1px solid var(--line2);border-radius:18px;
+  width:100%;max-width:560px;max-height:88vh;overflow-y:auto;
+  box-shadow:0 30px 80px rgba(0,0,0,.35);animation:pop .22s cubic-bezier(.2,.9,.3,1.1)}
+@keyframes pop{from{opacity:0;transform:scale(.96) translateY(10px)}to{opacity:1;transform:none}}
+.modal-head{display:flex;align-items:center;justify-content:space-between;
+  padding:18px 22px;border-bottom:1px solid var(--line);position:sticky;top:0;
+  background:var(--modal-bg);z-index:2;border-radius:18px 18px 0 0}
+.modal-head h3{font-size:15px;font-weight:700}
+.modal-body{padding:22px}
+.modal-foot{padding:16px 22px;border-top:1px solid var(--line);display:flex;gap:10px;justify-content:flex-end}
+.x{background:none;border:0;color:var(--muted);font-size:20px;cursor:pointer;line-height:1;
+  padding:2px 6px;border-radius:6px}
+.x:hover{background:var(--panel2);color:var(--text)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+
+/* Add balance modal */
+.balance-current{
+  background:linear-gradient(135deg,rgba(255,128,73,.14),rgba(255,179,128,.05));
+  border:1px solid rgba(255,128,73,.3);border-radius:12px;padding:16px 18px;
+}
+.bc-label{font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--dim);font-weight:700}
+.bc-amount{font-size:28px;font-weight:750;letter-spacing:-.03em;margin-top:4px;
+  font-variant-numeric:tabular-nums;color:var(--accent2)}
+.amount-presets{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:8px}
+.amount-chip{padding:9px 4px;border-radius:9px;background:var(--bg2);border:1px solid var(--line2);
+  font-size:12px;font-weight:700;cursor:pointer;color:var(--muted);transition:.15s;min-height:38px}
+.amount-chip:hover{color:var(--text);border-color:var(--line2)}
+.amount-chip.on{background:rgba(255,128,73,.16);border-color:rgba(255,128,73,.55);color:var(--accent2)}
+.balance-note{font-size:11.5px;color:var(--dim);line-height:1.6;margin-top:4px}
+
+/* Toast */
+.toasts{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);z-index:400;
+  display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none}
+.toast{background:var(--toast-bg);color:#fff;border:1px solid var(--line2);border-radius:10px;
+  padding:10px 18px;font-size:12.5px;font-weight:600;box-shadow:0 12px 30px rgba(0,0,0,.35);
+  animation:toastIn .25s ease;text-align:center}
+@keyframes toastIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+
+/* ============================================================
+   PROPELLER-STYLE ADDITIONS
+   ============================================================ */
+.brand-mark svg{display:block}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:-4px 0 16px;flex-wrap:wrap}
+.tab{background:none;border:0;border-bottom:2px solid transparent;padding:9px 10px;font-size:12px;
+  font-weight:650;color:var(--muted);cursor:pointer;margin-bottom:-1px}
+.tab:hover{color:var(--text)}
+.tab.on{color:var(--accent2);border-bottom-color:var(--accent)}
+[data-theme="light"] .tab.on{color:var(--accent)}
+.tab-pane{display:none}
+.tab-pane.on{display:block;animation:fade .18s ease}
+.section-label{font-size:10px;text-transform:uppercase;letter-spacing:.09em;font-weight:800;
+  color:var(--dim);margin:18px 0 10px;display:flex;align-items:center;gap:8px}
+.section-label:first-child{margin-top:2px}
+.section-label::after{content:'';height:1px;background:var(--line);flex:1}
+.row3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+
+.toolbar{display:flex;gap:10px;align-items:center;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap}
+.toolbar .chip-row{flex:1;min-width:0}
+.toolbar input[type=text]{min-height:34px;padding:7px 11px;font-size:12px;max-width:260px}
+#campTable th:first-child,#campTable td:first-child{min-width:250px}
+#campTable th:last-child,#campTable td:last-child{position:sticky;right:0;background:var(--panel);
+  z-index:1;box-shadow:-10px 0 14px -10px rgba(0,0,0,.28)}
+
+.bell-wrap{position:relative}
+.bell-badge{position:absolute;top:-5px;right:-5px;min-width:16px;height:16px;border-radius:99px;
+  background:var(--red);color:#fff;font-size:9px;font-weight:800;display:grid;place-items:center;
+  padding:0 4px;border:2px solid var(--bg2);line-height:1}
+.bell-menu{position:absolute;right:0;top:calc(100% + 10px);width:310px;max-width:calc(100vw - 24px);
+  background:var(--panel);border:1px solid var(--line2);border-radius:12px;
+  box-shadow:0 24px 60px rgba(0,0,0,.25);display:none;overflow:hidden;z-index:130}
+.bell-menu.open{display:block;animation:fade .14s ease}
+.bell-head{padding:11px 14px;border-bottom:1px solid var(--line);font-size:12px;font-weight:700;
+  display:flex;justify-content:space-between;gap:10px;align-items:center}
+.bell-head .sub{font-weight:500;color:var(--dim);font-size:10.5px}
+.bell-item{padding:11px 14px;border-bottom:1px solid var(--line);font-size:12px;
+  color:var(--muted);display:flex;gap:9px;align-items:flex-start;line-height:1.45}
+.bell-item:last-child{border-bottom:0}
+.bell-item .b-ico{flex:none}
+.bell-item b{color:var(--text);font-weight:650}
+.avatar-btn{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent2));
+  color:#fff;display:grid;place-items:center;font-weight:750;font-size:13px;flex:none;cursor:pointer;
+  box-shadow:0 4px 12px rgba(255,128,73,.35)}
+
+.wallet-hero{display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap;align-items:center;
+  background:linear-gradient(135deg,rgba(255,128,73,.16),rgba(255,179,128,.08));
+  border:1px solid rgba(255,128,73,.3);border-radius:var(--r);padding:22px 24px}
+.wh-label{font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--dim);font-weight:700}
+.wh-amount{font-size:38px;font-weight:800;letter-spacing:-.04em;margin-top:4px;font-variant-numeric:tabular-nums}
+.wh-sub{font-size:11.5px;color:var(--muted);margin-top:2px}
+.wh-side{text-align:right}
+.wh-k{font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--dim);font-weight:700}
+.wh-v{font-size:22px;font-weight:750;color:var(--green);font-variant-numeric:tabular-nums}
+.tx-row{display:flex;align-items:center;gap:12px;padding:12px 2px;border-bottom:1px solid var(--line);font-size:12.5px}
+.tx-row:last-child{border-bottom:0}
+.tx-ico{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;font-size:13px;flex:none;
+  background:var(--panel2);border:1px solid var(--line)}
+.tx-main{flex:1;min-width:0}
+.tx-label{font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tx-date{font-size:10.5px;color:var(--dim)}
+.tx-amt{font-weight:750;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tx-amt.pos{color:var(--green)}
+.tx-amt.neg{color:var(--red)}
+.tx-empty{padding:22px;text-align:center;color:var(--dim);font-size:12px}
+
+/* zone picking */
+.zone-pick-list{max-height:270px;overflow-y:auto;border:1px solid var(--line2);border-radius:10px;
+  padding:6px;background:var(--bg2)}
+.zone-pick{display:flex;align-items:center;gap:8px;padding:8px 9px;border-radius:8px;font-size:12px}
+.zone-pick:hover{background:var(--panel2)}
+.zone-pick .zp-main{flex:1;min-width:0}
+.zone-pick .zp-name{font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.zone-pick .zp-meta{font-size:10px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.zone-pick.is-blocked .zp-name{color:var(--dim);text-decoration:line-through}
+.zp-btn{padding:4px 9px;border-radius:6px;border:1px solid var(--line2);background:var(--panel2);
+  color:var(--muted);font-size:10.5px;font-weight:700;cursor:pointer;flex:none;transition:.15s}
+.zp-btn:hover{color:var(--text)}
+.zp-btn.allow.on{background:rgba(34,197,94,.16);border-color:rgba(34,197,94,.5);color:var(--green)}
+.zp-btn.block.on{background:rgba(239,68,68,.14);border-color:rgba(239,68,68,.45);color:var(--red)}
+
+/* zones page */
+.zone-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px}
+.zone-card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);
+  padding:15px 16px;display:flex;flex-direction:column;gap:12px}
+.zc-head{display:flex;align-items:center;gap:10px}
+.zc-ico{width:34px;height:34px;border-radius:9px;flex:none;display:grid;place-items:center;font-size:15px;
+  background:linear-gradient(135deg,rgba(255,128,73,.22),rgba(255,179,128,.12));
+  border:1px solid rgba(255,128,73,.28)}
+.zc-name{font-size:12.5px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.zc-meta{font-size:10.5px;color:var(--dim)}
+.zone-q{margin-left:auto;flex:none;font-size:9.5px;font-weight:800;letter-spacing:.03em;color:var(--cyan);
+  background:rgba(2,132,199,.1);border:1px solid rgba(2,132,199,.25);padding:2px 6px;border-radius:5px}
+.zc-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.zc-grid > div{display:flex;flex-direction:column;gap:1px;min-width:0}
+.zc-k{font-size:9px;text-transform:uppercase;letter-spacing:.07em;color:var(--dim);font-weight:700}
+.zc-v{font-size:12.5px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis}
+.zc-foot{display:flex;justify-content:space-between;gap:8px;border-top:1px solid var(--line);
+  padding-top:9px;font-size:10px;color:var(--dim);flex-wrap:wrap}
+
+@media(max-width:600px){
+  .row3{grid-template-columns:1fr}
+  .avatar-btn{display:none}
+  .toolbar input[type=text]{max-width:none;flex:1}
+  .bal-ico{display:none}
+  .topbar-right{gap:6px}
+  .topbar{gap:8px}
+  .modal-foot{position:sticky;bottom:0;background:var(--modal-bg);z-index:2}
+  #campTable th:first-child,#campTable td:first-child{min-width:200px}
+}
+
+/* mobile app shell */
+.mobile-tabs{display:none}
+.camp-cards{display:none}
+.camp-card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:14px}
+.cc-top{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.cc-name{font-weight:700;font-size:13.5px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cc-chips{display:flex;gap:5px;flex-wrap:wrap;margin-top:8px}
+.cc-metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px;
+  padding-top:12px;border-top:1px solid var(--line)}
+.cc-metrics div{display:flex;flex-direction:column;gap:1px}
+.cc-metrics span{font-size:9px;text-transform:uppercase;letter-spacing:.07em;color:var(--dim);font-weight:700}
+.cc-metrics b{font-size:12.5px;font-variant-numeric:tabular-nums}
+.cc-actions{display:flex;gap:6px;margin-top:12px}
+.cc-actions .btn{flex:1}
+.cc-actions .btn.danger{flex:0 0 auto}
+.mtab{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  background:none;border:0;padding:6px 2px;border-radius:10px;color:var(--muted);font-size:9.5px;
+  font-weight:650;cursor:pointer;min-height:48px}
+.mtab .mt-ico{font-size:16px;line-height:1}
+.mtab.active{color:var(--accent2);background:rgba(255,128,73,.1)}
+[data-theme="light"] .mtab.active{color:var(--accent-deep)}
+
+@media(max-width:860px){
+  html.is-mobile .mobile-tabs{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:160;
+    background:var(--bg2);border-top:1px solid var(--line);
+    padding:6px 6px calc(6px + env(safe-area-inset-bottom));
+    justify-content:space-around;align-items:stretch;box-shadow:0 -10px 30px rgba(0,0,0,.08)}
+  html.is-mobile .view{padding-bottom:104px}
+  html.is-mobile .camp-cards{display:flex;flex-direction:column;gap:10px}
+  html.is-mobile #campTableCard{display:none}
+  html.is-mobile .toasts{bottom:88px}
+}
+
+/* ============================================================
+   OLD SCHOOL SKIN
+   ============================================================ */
+:root,[data-theme="light"]{
+  --bg:#c0c0c0; --bg2:#d4d0c8; --panel:#d4d0c8; --panel2:#e4e0d8;
+  --line:#9a9a9a; --line2:#505050;
+  --text:#111111; --muted:#333333; --dim:#555555;
+  --topbar-bg:#d4d0c8; --modal-bg:#d4d0c8; --toast-bg:#000080;
+  --hover-row:rgba(0,0,128,.08);
+  --r:0;
+  --bev-l:#f4f0e8; --bev-d:#404040;
+}
+[data-theme="dark"]{
+  --bg:#101010; --bg2:#181818; --panel:#1c1c1c; --panel2:#262626;
+  --line:#444444; --line2:#666666;
+  --text:#e6e6d8; --muted:#c0c0b0; --dim:#888888;
+  --topbar-bg:#181818; --modal-bg:#1c1c1c; --toast-bg:#000080;
+  --hover-row:rgba(255,255,255,.05);
+  --r:0;
+  --bev-l:#3c3c3c; --bev-d:#050505;
+}
+*{border-radius:0!important;box-shadow:none!important}
+body{font-family:Tahoma,Verdana,'MS Sans Serif',Arial,sans-serif}
+.stat .v,.num,.bal-amount,.wh-amount,.wh-v,.bc-amount,.id-v{
+  font-family:'Courier New',ui-monospace,monospace}
+.card,.stat,.zone-card,.modal,.bell-menu,.picker-menu,.picker-panel,.camp-card{
+  border:2px solid;border-color:var(--bev-l) var(--bev-d) var(--bev-d) var(--bev-l);
+}
+.card,.stat,.zone-card,.camp-card{background:var(--panel)}
+.btn,.chip,.tab,.amount-chip,.ctype-btn,.zp-btn,.offer-mode-btn,.bid-btn,.picker-btn,
+.icon-btn,.hamburger,.mtab{
+  border:2px solid;border-color:var(--bev-l) var(--bev-d) var(--bev-d) var(--bev-l);
+}
+.btn:active,.chip:active,.bid-btn:active,.offer-mode-btn:active,.amount-chip:active{
+  border-color:var(--bev-d) var(--bev-l) var(--bev-l) var(--bev-d);
+}
+.btn.primary{background:var(--accent);background-image:none;
+  border-color:#ffc09a #7a2b00 #7a2b00 #ffc09a;color:#000}
+.btn.primary:hover{filter:none;color:#000;background:var(--accent)}
+.btn:hover{color:var(--text)}
+[data-theme="light"] .btn:hover{color:#000}
+.chip.on,.bid-btn.on,.offer-mode-btn.on,.amount-chip.on,.ctype-btn.on{
+  background:var(--accent);color:#000;
+  border-color:var(--bev-d) var(--bev-l) var(--bev-l) var(--bev-d);
+}
+.chip.on .or-rotator{color:#000}
+.nav-item{color:var(--text)}
+.nav-item.active{background:#000080;color:#fff!important;box-shadow:none;font-weight:700}
+.nav-label{color:var(--muted)}
+.sidebar{background:var(--bg2);border-right:2px solid var(--bev-d)}
+.sidebar-foot{border-top:2px solid var(--bev-d)}
+.topbar{background:var(--bg2);border-bottom:2px solid var(--bev-d);backdrop-filter:none}
+.brand-mark{background:#000080!important;
+  border:2px solid;border-color:var(--bev-l) var(--bev-d) var(--bev-d) var(--bev-l)}
+.brand-sub{letter-spacing:.02em}
+.modal-head{background:#000080;color:#fff;border-bottom:2px solid var(--bev-d)}
+.modal-head h3{color:#fff;font-size:13px}
+.modal-head .x{color:#fff}
+.modal-head .x:hover{background:rgba(255,255,255,.2);color:#fff}
+.tabs{border-bottom:2px solid var(--line);gap:2px}
+.tab{background:transparent;border-color:transparent;border-bottom:0}
+.tab.on{background:var(--panel);color:var(--text);
+  border-color:var(--bev-l) var(--bev-d) transparent var(--bev-l)}
+[data-theme="light"] .tab.on{color:var(--text)}
+input[type=text],input[type=number],input[type=url],select,textarea{
+  background:var(--bg2);border:2px inset var(--panel);color:var(--text)}
+input:focus,select:focus,textarea:focus{
+  box-shadow:none;outline:1px dotted var(--text);border-color:var(--line2)}
+table{background:var(--bg2)}
+th{background:var(--panel);color:var(--text);border-bottom:1px solid var(--line2);letter-spacing:.02em}
+td{border-bottom:1px solid var(--line)}
+.pill{border:1px solid currentColor}
+.toast{background:#000080;color:#fff;border:2px outset var(--bev-l)}
+.overlay{backdrop-filter:none;background:rgba(0,0,0,.4)}
+.stat::after{display:none}
+.stat .v{font-size:22px}
+.wallet-hero{background:var(--panel);border:2px inset var(--panel2)}
+.avatar-btn{background:#000080!important}
+.mtab.active{background:#000080;color:#fff}
+[data-theme="light"] .mtab.active{color:#fff}
+.pricing-note,.balance-current{background:var(--panel2);border:2px inset var(--panel)}
+.sf-version{margin-top:8px;color:var(--dim)}
+.id-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.id-grid > div{display:flex;flex-direction:column;gap:2px;min-width:0}
+.id-k{font-size:9.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--dim);font-weight:700}
+.id-v{font-size:12.5px;font-weight:650;word-break:break-all}
+
+/* ============================================================
+   RESPONSIVE
+   ============================================================ */
+@media(max-width:860px){
+  .app{grid-template-columns:1fr}
+  .sidebar{
+    position:fixed;top:0;left:0;bottom:0;width:264px;z-index:180;
+    transform:translateX(-106%);transition:transform .26s cubic-bezier(.4,0,.2,1);
+    height:100vh;overflow-y:auto;border-right:1px solid var(--line);flex-direction:column;
+  }
+  .sidebar.open{transform:none;box-shadow:0 0 80px rgba(0,0,0,.45)}
+  .sidebar-backdrop{
+    display:block;position:fixed;inset:0;background:rgba(4,6,10,.45);
+    z-index:170;opacity:0;pointer-events:none;transition:opacity .22s;
+  }
+  .sidebar-backdrop.open{opacity:1;pointer-events:auto}
+  .hamburger{display:inline-flex}
+
+  .topbar{padding:10px 14px;gap:10px}
+  .topbar h1{font-size:14.5px}
+  .topbar .crumb{display:none}
+  .live-txt{display:none}
+  .btn-label{display:none}
+  .topbar .btn.primary{padding:9px 12px}
+  .balance-btn{padding:8px 10px}
+  .bal-sep,.bal-label{display:none}
+  .view{padding:16px 14px 44px}
+  .view-head h2{font-size:18px}
+  .stat-grid{grid-template-columns:repeat(2,1fr);gap:10px}
+  .stat{padding:13px 14px}
+  .stat .v{font-size:21px}
+  .row2{grid-template-columns:1fr}
+  #campTable{min-width:1080px}
+  #topTable{min-width:720px}
+}
+@media(max-width:600px){
+  .overlay{padding:0}
+  .modal{max-width:100%;height:100%;max-height:100vh;border-radius:0}
+  .modal-head{border-radius:0;padding:15px 16px}
+  .modal-body{padding:16px}
+  .modal-foot{padding:14px 16px}
+  .view-head.split{flex-direction:column;align-items:stretch}
+  .view-head.split .btn{width:100%}
+  .ctype-grid{grid-template-columns:1fr}
+  .picker-panel{
+    position:fixed!important;left:10px!important;right:10px!important;
+    bottom:10px!important;top:auto!important;width:auto!important;max-height:68vh;
+  }
+  .picker-panel .picker-list{max-height:40vh}
+  .amount-presets{grid-template-columns:repeat(3,1fr)}
+  .card{padding:14px}
+  .toasts{left:10px;right:10px;transform:none;align-items:stretch}
+}
+@media(max-width:400px){
+  .stat .v{font-size:19px}
+  .bal-ico{display:none}
+  .offer-mode-row{flex-direction:column}
+}
+</style>
+</head>
+<body>
+
+<div class="app">
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="brand-mark">
+        <svg viewBox="0 0 32 32" width="19" height="19" aria-hidden="true" focusable="false">
+          <g fill="#fff">
+            <circle cx="16" cy="16" r="2.6"/>
+            <path d="M16 12.6c-4.4-.3-7.2-2.8-6.8-6.3 3.5-.4 6.3 2.6 6.8 6.3z"/>
+            <path d="M19.4 16c-.3-4.4 2.2-7.2 5.7-6.8.4 3.5-2.6 6.3-5.7 6.8z"/>
+            <path d="M16 19.4c4.4.3 7.2 2.8 6.8 6.3-3.5.4-6.3-2.6-6.8-6.3z"/>
+            <path d="M12.6 16c.3 4.4-2.2 7.2-5.7 6.8-.4-3.5 2.6-6.3 5.7-6.8z"/>
+          </g>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-name">AdNet</div>
+        <div class="brand-sub">Ads Manager</div>
+      </div>
+    </div>
+
+    <div class="nav-label">Main</div>
+    <div class="nav-item active" data-view="overview"><span class="ico">◈</span> Dashboard</div>
+    <div class="nav-item" data-view="campaigns"><span class="ico">◎</span> Campaigns <span class="count" id="navCampCount">0</span></div>
+    <div class="nav-item" data-view="email"><span class="ico">✉</span> Email Marketing <span class="count" id="navEmailCount">0</span></div>
+    <div class="nav-item" data-view="comment"><span class="ico">❝</span> Comment Marketing <span class="count" id="navCommentCount">0</span></div>
+
+    <div class="nav-item" data-view="zones"><span class="ico">⬚</span> Zones</div>
+
+    <div class="nav-label">Account</div>
+    <div class="nav-item" data-view="wallet"><span class="ico">◍</span> Wallet</div>
+
+    <div class="sidebar-foot">
+      <div>IP address: <b class="js-ip">detecting…</b></div>
+      <div>User ID: <b class="js-device">…</b></div>
+      <div class="sf-version"><b>AdNet v1.1</b> · Ads Manager</div>
+    </div>
+  </aside>
+  <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+  <div class="main">
+    <header class="topbar">
+      <button class="hamburger" id="hamburger" aria-label="Open menu"><span></span><span></span><span></span></button>
+      <div style="min-width:0">
+        <h1 id="pageTitle">Dashboard</h1>
+        <div class="crumb" id="pageCrumb">Simple network overview</div>
+      </div>
+      <div class="topbar-right">
+        <div class="live-txt"><span class="live-dot"></span> Live delivery</div>
+        <button class="icon-btn" id="btnTheme" title="Switch to dark mode" aria-label="Toggle theme">🌙</button>
+        <div class="bell-wrap" id="bellWrap">
+          <button class="icon-btn" id="btnBell" aria-label="Notifications" aria-expanded="false">🔔<span class="bell-badge" id="bellBadge">0</span></button>
+          <div class="bell-menu" id="bellMenu">
+            <div class="bell-head">Notifications <span class="sub">Latest activity</span></div>
+            <div id="bellList"></div>
+          </div>
+        </div>
+        <div class="avatar-btn" title="Advertiser account">S</div>
+        <button class="btn balance-btn" id="btnAddBalance" title="Add balance">
+          <span class="bal-ico">💰</span>
+          <span class="bal-amount" id="balanceDisplay">$5,000</span>
+          <span class="bal-sep">·</span>
+          <span class="bal-label">Add Balance</span>
+        </button>
+        <button class="btn primary" id="btnNewCampaign">＋ <span class="btn-label">New Campaign</span></button>
+      </div>
+    </header>
+
+    <!-- OVERVIEW -->
+    <section class="view active" id="view-overview">
+      <div class="stat-grid" id="statGrid"></div>
+      <div class="card">
+        <div class="card-h">
+          <h3>Recent campaigns</h3>
+          <span class="sub">Sorted by conversions</span>
+        </div>
+        <div class="table-scroll">
+          <table id="topTable">
+            <thead><tr><th>Campaign</th><th>Campaign Type</th><th>Format</th><th>Conv.</th><th>Status</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- CAMPAIGNS -->
+    <section class="view" id="view-campaigns">
+      <div class="view-head split">
+        <div>
+          <h2 id="campViewTitle">Campaigns</h2>
+          <p id="campViewSub">Three distinct campaign types: <b>Ad Campaign</b>, <b>Email Marketing</b> and <b>Comment Marketing</b>. Every campaign is auto-approved on launch.</p>
+        </div>
+        <button class="btn primary" id="btnNewCampaign2">＋ New Campaign</button>
+      </div>
+      <div class="toolbar">
+        <div class="chip-row" id="campFilters">
+          <span class="chip on" data-filter="all">All</span>
+          <span class="chip" data-filter="active">Active</span>
+          <span class="chip" data-filter="paused">Paused</span>
+        </div>
+        <input type="text" id="campSearch" placeholder="Search campaigns…" autocomplete="off">
+      </div>
+      <div class="camp-cards" id="campCards"></div>
+      <div class="card" style="padding:0;overflow:hidden" id="campTableCard">
+        <div class="table-scroll">
+          <table id="campTable">
+            <thead>
+              <tr><th>Campaign</th><th>Campaign Type</th><th>Format</th><th>Budget</th><th>Spend</th><th>Impr.</th><th>Clicks</th><th>Conv.</th><th>CVR</th><th>CTR</th><th></th></tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- WALLET -->
+    <section class="view" id="view-wallet">
+      <div class="view-head split">
+        <div>
+          <h2>Wallet</h2>
+          <p>Ad budget, deposits and campaign spending.</p>
+        </div>
+        <button class="btn primary" id="btnWalletAdd">＋ Add funds</button>
+      </div>
+      <div class="wallet-hero">
+        <div>
+          <div class="wh-label">Available balance</div>
+          <div class="wh-amount" id="walletBalance">$5,000</div>
+          <div class="wh-sub">Used to launch and run campaigns</div>
+        </div>
+        <div class="wh-side">
+          <div class="wh-k">Credited to budget</div>
+          <div class="wh-v" id="walletCredited">$0</div>
+        </div>
+      </div>
+      <div class="stat-grid" id="walletStats" style="margin-top:16px"></div>
+      <div class="card">
+        <div class="card-h"><h3>Transactions</h3><span class="sub">Recent wallet activity</span></div>
+        <div id="txList"></div>
+      </div>
+      <div class="card">
+        <div class="card-h"><h3>Device &amp; session</h3><span class="sub">This browser</span></div>
+        <div class="id-grid">
+          <div><span class="id-k">IP address</span><span class="id-v js-ip">detecting…</span></div>
+          <div><span class="id-k">User ID (device)</span><span class="id-v js-device">…</span></div>
+          <div><span class="id-k">Platform</span><span class="id-v js-platform">…</span></div>
+          <div><span class="id-k">Timezone</span><span class="id-v js-tz">…</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ZONES -->
+    <section class="view" id="view-zones">
+      <div class="view-head split">
+        <div>
+          <h2>Zones</h2>
+          <p>Publisher inventory your campaigns can deliver to. Zone stats accumulate from campaign delivery.</p>
+        </div>
+        <button class="btn" id="btnAddZones">＋ Add 5 zones</button>
+      </div>
+      <div class="stat-grid" id="zoneStats"></div>
+      <div class="zone-grid" id="zoneGrid"></div>
+    </section>
+
+  </div>
+</div>
+
+<!-- CAMPAIGN MODAL -->
+<div class="overlay" id="campModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>New campaign</h3>
+      <button class="x" data-close>×</button>
+    </div>
+    <div class="modal-body">
+      <div class="tabs" id="campTabs">
+        <button type="button" class="tab on" data-tab="settings">1 · Campaign</button>
+        <button type="button" class="tab" data-tab="creative">2 · Creative</button>
+        <button type="button" class="tab" data-tab="targeting">3 · Targeting</button>
+        <button type="button" class="tab" data-tab="zones">4 · Zones</button>
+      </div>
+
+      <div class="tab-pane on" data-pane="settings">
+      <div class="field">
+        <label>Campaign name</label>
+        <input type="text" id="fName" placeholder="e.g. Q4 Retargeting or Newsletter Promo">
+      </div>
+
+      <!-- 3 DISTINCT CAMPAIGN TYPES -->
+      <div class="field">
+        <label>Campaign type <span class="opt">— pick one of the three</span></label>
+        <div class="ctype-grid" id="ctypeRow">
+          <button type="button" class="ctype-btn on" data-ctype="ad">
+            <span class="ct-ico">📢</span>
+            <span class="ct-name">Ad Campaign</span>
+            <span class="ct-desc">Native, push, pop, banner, social &amp; FB ads</span>
+          </button>
+          <button type="button" class="ctype-btn" data-ctype="email">
+            <span class="ct-ico">✉️</span>
+            <span class="ct-name">Email Marketing</span>
+            <span class="ct-desc">Newsletter &amp; lifecycle email campaigns</span>
+          </button>
+          <button type="button" class="ctype-btn" data-ctype="comment">
+            <span class="ct-ico">💬</span>
+            <span class="ct-name">Comment Marketing</span>
+            <span class="ct-desc">YouTube, Instagram &amp; TikTok comments</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="row2">
+        <div class="field">
+          <label id="formatFieldLabel">Ad format</label>
+          <select id="fFormat"></select>
+        </div>
+        <div class="field">
+          <label>Call to action</label>
+          <select id="fCta">
+            <option>Learn more</option><option>Shop now</option><option>Sign up</option>
+            <option>Get offer</option><option>Read more</option><option>Download</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="field" id="networkField">
+        <label>Ad network <span class="opt">— networks available depend on the format</span></label>
+        <div class="chip-row" id="networkRow"></div>
+        <div class="pricing-note" id="commentPricing" style="display:none"><span id="commentPricingText"></span></div>
+      </div>
+
+      <div class="field" id="emailTopicField" style="display:none">
+        <label>Email topic <span class="opt">— choose the list to market on</span></label>
+        <div class="chip-row" id="topicRow"></div>
+        <div class="balance-hint" id="topicHint" style="margin-top:8px"></div>
+      </div>
+
+      <div class="row2">
+        <div class="field">
+          <label>Campaign budget (USD)</label>
+          <input type="number" id="fBudget" value="500" min="0">
+          <div class="balance-hint" id="budgetBalanceHint"></div>
+        </div>
+        <div class="field">
+          <label>Daily budget (USD) <span class="opt">— optional</span></label>
+          <input type="number" id="fDailyBudget" value="0" min="0" placeholder="0 = no daily cap">
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Bid model <span class="opt">— pick one</span></label>
+        <div class="bid-row" id="bidRow">
+          <button type="button" class="bid-btn on" data-bid="cpm">CPM</button>
+          <button type="button" class="bid-btn" data-bid="cpc">CPC</button>
+        </div>
+        <div id="fCpmWrap">
+          <label style="margin-top:2px">CPM (USD) <span class="opt">— cost per 1,000 impressions</span></label>
+          <input type="number" id="fCpm" value="6.50" min="0" step="0.01" placeholder="e.g. 6.50">
+        </div>
+        <div id="fCpcWrap" style="display:none">
+          <label style="margin-top:2px">CPC (USD) <span class="opt">— cost per click</span></label>
+          <input type="number" id="fCpc" value="0.30" min="0" step="0.01" placeholder="e.g. 0.43">
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Optimization</label>
+        <div class="chip-row">
+          <span class="chip on" id="fAutoOptimize">⚡ Auto-optimize for conversions</span>
+        </div>
+        <div class="balance-hint" style="margin-top:6px">Delivery shifts toward converting traffic as the campaign learns.</div>
+      </div>
+
+      </div>
+
+      <div class="tab-pane" data-pane="creative">
+      <div class="field">
+        <label>Headline</label>
+        <input type="text" id="fHeadline" placeholder="Short, benefit-led">
+      </div>
+      <div class="field">
+        <label>Body copy</label>
+        <textarea id="fBody" rows="2" placeholder="One sentence that earns the click."></textarea>
+      </div>
+
+      <div class="field">
+        <label>Offer <span class="opt">— choose an in-house offer or a custom offer</span></label>
+        <div class="offer-mode-row" id="offerModeRow">
+          <button type="button" class="offer-mode-btn on" data-offer-mode="inhouse">🏷️ In-house Offer</button>
+          <button type="button" class="offer-mode-btn" data-offer-mode="custom">✍️ Custom Offer</button>
+        </div>
+        <div id="offerListWrap">
+          <div class="offer-list" id="offerList"></div>
+        </div>
+        <div id="offerUrlField" style="display:none">
+          <label style="margin-top:6px">Offer URL <span class="req">*</span> <span class="opt">— single tracking link for the custom offer</span></label>
+          <input type="url" id="fOfferUrl" placeholder="https://track.yourdomain.com/custom-offer" autocomplete="off">
+          <div class="custom-offer-hint">
+            <span class="coh-ico">⚡</span>
+            <span><b>Auto-prelander:</b> A prelander for this offer will be created automatically when the campaign launches.</span>
+          </div>
+        </div>
+      </div>
+
+      </div>
+
+      <div class="tab-pane" data-pane="targeting">
+      <div class="field">
+        <label>Devices</label>
+        <div class="chip-row">
+          <span class="chip on" data-device="desktop">Desktop</span>
+          <span class="chip on" data-device="mobile">Mobile</span>
+          <span class="chip" data-device="tablet">Tablet</span>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Target countries <span class="opt" id="countryCount">— none selected</span></label>
+        <div class="picker" id="countryPicker">
+          <button type="button" class="picker-btn" id="countryBtn" aria-haspopup="listbox" aria-expanded="false">
+            <span id="countryBtnLabel">Select countries…</span>
+            <span class="caret">▾</span>
+          </button>
+          <div class="picker-panel" id="countryPanel" role="listbox" aria-multiselectable="true">
+            <div class="picker-search">
+              <input type="text" id="countrySearch" placeholder="Search countries…" autocomplete="off">
+            </div>
+            <div class="picker-actions">
+              <button type="button" id="countryAll">Select all</button>
+              <button type="button" id="countryClear">Clear</button>
+              <button type="button" id="countryClose">Done</button>
+            </div>
+            <div class="picker-list" id="countryList"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-label">Audience</div>
+      <div class="field">
+        <label>Operating systems</label>
+        <div class="chip-row">
+          <span class="chip" data-os="android">Android</span>
+          <span class="chip" data-os="ios">iOS</span>
+          <span class="chip" data-os="windows">Windows</span>
+          <span class="chip" data-os="macos">macOS</span>
+          <span class="chip" data-os="linux">Linux</span>
+        </div>
+      </div>
+      <div class="field">
+        <label>Browsers</label>
+        <div class="chip-row">
+          <span class="chip" data-browser="chrome">Chrome</span>
+          <span class="chip" data-browser="safari">Safari</span>
+          <span class="chip" data-browser="firefox">Firefox</span>
+          <span class="chip" data-browser="edge">Edge</span>
+          <span class="chip" data-browser="opera">Opera</span>
+        </div>
+      </div>
+      <div class="field">
+        <label>Connection</label>
+        <div class="chip-row">
+          <span class="chip" data-conn="wifi">Wi-Fi</span>
+          <span class="chip" data-conn="cellular">4G / 5G</span>
+        </div>
+      </div>
+
+      <div class="section-label">Delivery</div>
+      <div class="field">
+        <label>Schedule <span class="opt">— days of week</span></label>
+        <div class="chip-row" id="scheduleRow">
+          <span class="chip on" data-day="mon">Mon</span>
+          <span class="chip on" data-day="tue">Tue</span>
+          <span class="chip on" data-day="wed">Wed</span>
+          <span class="chip on" data-day="thu">Thu</span>
+          <span class="chip on" data-day="fri">Fri</span>
+          <span class="chip on" data-day="sat">Sat</span>
+          <span class="chip on" data-day="sun">Sun</span>
+        </div>
+      </div>
+      <div class="field" style="max-width:220px">
+        <label>Frequency cap <span class="opt">/ day</span></label>
+        <input type="number" id="fFreqCap" min="0" placeholder="0 = unlimited">
+      </div>
+      </div>
+
+      <div class="tab-pane" data-pane="zones">
+        <div class="field">
+          <label>Zone targeting <span class="opt">— allow or block individual zones</span></label>
+          <div class="balance-hint" id="zonePickSummary" style="margin-bottom:10px"></div>
+          <input type="text" id="zoneSearch" placeholder="Search zones…" autocomplete="off" style="margin-bottom:10px">
+          <div class="zone-pick-list" id="zonePickList"></div>
+        </div>
+      </div>
+
+    </div>
+    <div class="modal-foot">
+      <button class="btn ghost" data-close>Cancel</button>
+      <button class="btn primary" id="btnSaveCampaign">Launch campaign</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- ADD BALANCE MODAL -->
+<div class="overlay" id="balanceModal">
+  <div class="modal" style="max-width:460px">
+    <div class="modal-head">
+      <h3>Add balance</h3>
+      <button class="x" data-close-balance>×</button>
+    </div>
+    <div class="modal-body">
+      <div class="balance-current">
+        <div class="bc-label">Current ad budget</div>
+        <div class="bc-amount" id="balanceModalCurrent">$5,000</div>
+      </div>
+      <div class="field" style="margin-top:16px">
+        <label>Amount to add</label>
+        <div class="amount-presets" id="amountPresets">
+          <button type="button" class="amount-chip" data-amount="100">$100</button>
+          <button type="button" class="amount-chip" data-amount="500">$500</button>
+          <button type="button" class="amount-chip" data-amount="1000">$1,000</button>
+          <button type="button" class="amount-chip" data-amount="5000">$5,000</button>
+          <button type="button" class="amount-chip" data-amount="10000">$10,000</button>
+        </div>
+        <input type="number" id="fBalanceAmount" placeholder="Custom amount (USD)" min="1" step="1" style="margin-top:8px">
+      </div>
+      <div class="field">
+        <label>Payment method</label>
+        <select id="fPaymentMethod">
+          <option value="card">💳 Credit / debit card</option>
+          <option value="paypal">🅿️ PayPal</option>
+          <option value="wire">🏦 Bank transfer</option>
+          <option value="crypto">₿ Crypto (USDT)</option>
+        </select>
+      </div>
+      <div class="balance-note">Funds are added instantly to your AdNet ad budget and used to launch campaigns. No real payment is processed in this demo.</div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn ghost" data-close-balance>Cancel</button>
+      <button class="btn primary" id="btnConfirmBalance">Add funds</button>
+    </div>
+  </div>
+</div>
+
+<!-- ZONE BREAKDOWN MODAL -->
+<div class="overlay" id="zbModal">
+  <div class="modal" style="max-width:600px">
+    <div class="modal-head">
+      <h3 id="zbTitle">Zone breakdown</h3>
+      <button class="x" data-close-zb>×</button>
+    </div>
+    <div class="modal-body" id="zbBody"></div>
+    <div class="modal-foot">
+      <button class="btn ghost" data-close-zb>Close</button>
+    </div>
+  </div>
+</div>
+
+<nav class="mobile-tabs" id="mobileTabs" aria-label="Primary navigation">
+  <button type="button" class="mtab active" data-view="overview"><span class="mt-ico">◈</span><span>Home</span></button>
+  <button type="button" class="mtab" data-view="campaigns"><span class="mt-ico">◎</span><span>Campaigns</span></button>
+  <button type="button" class="mtab" data-view="zones"><span class="mt-ico">⬚</span><span>Zones</span></button>
+  <button type="button" class="mtab" data-view="wallet"><span class="mt-ico">◍</span><span>Wallet</span></button>
+</nav>
+
+<div class="toasts" id="toasts"></div>
+
+<script>
+(function(){
+'use strict';
+
+/* Detect mobile devices to enable the app-style shell */
+const UA = navigator.userAgent || '';
+const IS_MOBILE = /Android|iPhone|iPad|iPod|Mobile|Windows Phone|Opera Mini/i.test(UA) ||
+                  (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1);
+document.documentElement.classList.toggle('is-mobile', IS_MOBILE);
+
+/* ============================================================
+   HELPERS
+   ============================================================ */
+const $  = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c =>
+  ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = p => p + '_' + Math.random().toString(36).slice(2, 9);
+const fmtNum = n => n >= 1e6 ? (n/1e6).toFixed(1) + 'M'
+                 : n >= 1e3 ? (n/1e3).toFixed(1) + 'K'
+                 : String(Math.round(n));
+const money  = n => '$' + Math.round(n).toLocaleString('en-US');
+const money2 = n => '$' + Number(n || 0).toFixed(2);
+const ctr = (c, i) => i ? ((c / i) * 100).toFixed(2) + '%' : '—';
+const cvr = (v, c) => c ? ((v / c) * 100).toFixed(2) + '%' : '—';
+
+function shortUrl(url){
+  if(!url) return '';
+  try{
+    const u = new URL(url);
+    const p = u.pathname === '/' ? '' : u.pathname;
+    const s = u.hostname + p;
+    return s.length > 40 ? s.slice(0, 39) + '…' : s;
+  }catch(e){
+    return url.length > 40 ? url.slice(0, 39) + '…' : url;
+  }
+}
+
+function toast(msg){
+  const t = document.createElement('div');
+  t.className = 'toast';
+  t.textContent = msg;
+  $('#toasts').appendChild(t);
+  setTimeout(() => {
+    t.style.transition = 'opacity .3s';
+    t.style.opacity = '0';
+    setTimeout(() => t.remove(), 300);
+  }, 2400);
+}
+
+/* ============================================================
+   THEME
+   ============================================================ */
+const THEME_KEY = 'adnet.theme';
+function applyTheme(theme){
+  const t = theme === 'dark' ? 'dark' : 'light';
+  document.documentElement.setAttribute('data-theme', t);
+  const btn = $('#btnTheme');
+  if(btn){
+    btn.textContent = t === 'light' ? '🌙' : '☀️';
+    btn.title = t === 'light' ? 'Switch to dark mode' : 'Switch to light mode';
+  }
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if(meta) meta.setAttribute('content', t === 'light' ? '#ffffff' : '#0b0e14');
+  try{ localStorage.setItem(THEME_KEY, t); }catch(e){}
+}
+function initTheme(){
+  let saved = 'light';
+  try{ saved = localStorage.getItem(THEME_KEY) || 'light'; }catch(e){}
+  applyTheme(saved);
+}
+
+/* ============================================================
+   IDENTITY: IP ADDRESS + DEVICE-BASED USER ID
+   ============================================================ */
+const DEVICE_KEY = 'adnet.deviceId';
+const IP_KEY = 'adnet.lastIp';
+let currentIp = 'detecting…';
+let deviceId = '';
+
+function getDeviceId(){
+  let id = null;
+  try{ id = localStorage.getItem(DEVICE_KEY); }catch(e){}
+  if(id) return id;
+  const parts = [
+    navigator.userAgent,
+    navigator.platform || '',
+    screen.width + 'x' + screen.height,
+    navigator.language || '',
+    (Intl.DateTimeFormat().resolvedOptions().timeZone || ''),
+    navigator.hardwareConcurrency || ''
+  ];
+  const s = parts.join('|');
+  let h = 5381;
+  for(let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0;
+  const fp = h.toString(16).toUpperCase().padStart(8, '0');
+  id = 'DEV-' + fp.slice(0, 4) + '-' + fp.slice(4, 8) + '-' + Date.now().toString(36).toUpperCase().slice(-4);
+  try{ localStorage.setItem(DEVICE_KEY, id); }catch(e){}
+  return id;
+}
+function updateIdentityUI(){
+  $$('.js-ip').forEach(el => el.textContent = currentIp);
+  $$('.js-device').forEach(el => el.textContent = deviceId);
+  $$('.js-platform').forEach(el => el.textContent = navigator.platform || 'Unknown');
+  $$('.js-tz').forEach(el => el.textContent = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Unknown');
+}
+function initIdentity(){
+  deviceId = getDeviceId();
+  try{ currentIp = localStorage.getItem(IP_KEY) || 'detecting…'; }catch(e){}
+  updateIdentityUI();
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 5000);
+  fetch('https://api.ipify.org?format=json', { signal: ctrl.signal })
+    .then(r => r.ok ? r.json() : Promise.reject(new Error('bad response')))
+    .then(j => {
+      if(j && j.ip){
+        currentIp = j.ip;
+        try{ localStorage.setItem(IP_KEY, currentIp); }catch(e){}
+      }
+      updateIdentityUI();
+    })
+    .catch(() => {
+      if(currentIp === 'detecting…') currentIp = 'unavailable';
+      updateIdentityUI();
+    })
+    .finally(() => clearTimeout(timer));
+}
+
+/* ============================================================
+   THREE DISTINCT CAMPAIGN TYPES
+   1. ad      -> Ad Campaign (native, push, pop, banner, social, fb)
+   2. email   -> Email Marketing
+   3. comment -> Comment Marketing
+   ============================================================ */
+const CAMPAIGN_TYPES = [
+  { id:'ad',      name:'Ad Campaign',       icon:'📢', badge:'ctype-ad',      desc:'Native, push, pop, banner, social & Facebook ads' },
+  { id:'email',   name:'Email Marketing',   icon:'✉️', badge:'ctype-email',   desc:'Newsletter & lifecycle email campaigns' },
+  { id:'comment', name:'Comment Marketing', icon:'💬', badge:'ctype-comment', desc:'YouTube, Instagram & TikTok comment campaigns' }
+];
+const CTYPE_MAP = {};
+CAMPAIGN_TYPES.forEach(t => { CTYPE_MAP[t.id] = t; });
+
+const FORMATS = [
+  { id:'native',  type:'ad',      name:'Native Ads',         icon:'▤', desc:'Sponsored content styled to match the surrounding editorial feed.', size:'Responsive' },
+  { id:'push',    type:'ad',      name:'Push Notifications', icon:'🔔', desc:'Browser and in-app alerts delivered to opted-in subscribers.', size:'360×120' },
+  { id:'pop',     type:'ad',      name:'Pop / Popunder',     icon:'⧉', desc:'High-impact interstitial or exit-intent window.', size:'Fullscreen' },
+  { id:'banner',  type:'ad',      name:'Banner',             icon:'▭', desc:'Classic display inventory across IAB standard sizes.', size:'728×90 · 300×250' },
+  { id:'social',  type:'ad',      name:'Social Ads',         icon:'◎', desc:'Sponsored posts for Instagram, TikTok and X feeds.', size:'1080×1080' },
+  { id:'fb',      type:'ad',      name:'Facebook Ads',       icon:'f', desc:'Meta feed units with native CTA and link previews.', size:'1200×628' },
+  { id:'email',   type:'email',   name:'Email Marketing',   icon:'✉', desc:'Newsletter sponsorships and lifecycle email placements.', size:'600px wide' },
+  { id:'comment', type:'comment', name:'Comment Marketing', icon:'💬', desc:'Community engagement and reply campaigns across video platforms.', size:'In-thread' }
+];
+const FORMAT_MAP = {};
+FORMATS.forEach(f => { FORMAT_MAP[f.id] = f; });
+
+/* ============================================================
+   AD NETWORKS (available per ad format)
+   ============================================================ */
+const NETWORKS = [
+  { id:'taboola',    name:'Taboola',        icon:'▸', formats:['native'] },
+  { id:'outbrain',   name:'Outbrain',       icon:'◉', formats:['native'] },
+  { id:'mgid',       name:'MGID',           icon:'◈', formats:['native'] },
+  { id:'revcontent', name:'Revcontent',     icon:'◐', formats:['native'] },
+  { id:'medianet',   name:'Media.net',      icon:'▤', formats:['native','banner'] },
+  { id:'propeller',  name:'PropellerAds',   icon:'✳', formats:['push','pop','banner'] },
+  { id:'adsterra',   name:'Adsterra',       icon:'✚', formats:['push','pop','banner'] },
+  { id:'popads',     name:'PopAds',         icon:'⧉', formats:['pop'] },
+  { id:'popcash',    name:'PopCash',        icon:'⧉', formats:['pop'] },
+  { id:'clickadu',   name:'Clickadu',       icon:'◍', formats:['pop','banner'] },
+  { id:'hilltop',    name:'HilltopAds',     icon:'▲', formats:['pop','banner'] },
+  { id:'richads',    name:'RichAds',        icon:'◆', formats:['push'] },
+  { id:'evadav',     name:'Evadav',         icon:'●', formats:['push'] },
+  { id:'pushhouse',  name:'Push.House',     icon:'⌂', formats:['push'] },
+  { id:'google',     name:'Google Display', icon:'G', formats:['banner'] },
+  { id:'meta',       name:'Meta Ads',       icon:'f', formats:['fb','social'] },
+  { id:'tiktok',     name:'TikTok Ads',     icon:'♪', formats:['social'] },
+  { id:'xads',       name:'X Ads',          icon:'✕', formats:['social'] },
+  { id:'snap',       name:'Snapchat Ads',   icon:'◎', formats:['social'] },
+  { id:'youtube',    name:'YouTube',        icon:'▶', formats:['comment'], costPerComment:0.0008 },
+  { id:'instagram',  name:'Instagram',      icon:'◎', formats:['comment'], costPerComment:0.0001 },
+  { id:'tiktok_c',   name:'TikTok',         icon:'♪', formats:['comment'], costPerComment:0.0005 }
+];
+function networksForFormat(formatId){
+  return NETWORKS.filter(n => n.formats.includes(formatId));
+}
+
+/* ============================================================
+   EMAIL TOPICS (email list segments)
+   ============================================================ */
+const EMAIL_TOPICS = [
+  { id:'tech',      name:'Technology',   icon:'💻', subscribers:480000, desc:'Developers, founders & product people' },
+  { id:'finance',   name:'Finance',      icon:'📈', subscribers:320000, desc:'Investors, traders & personal-finance readers' },
+  { id:'gaming',    name:'Gaming',       icon:'🎮', subscribers:390000, desc:'PC, console & mobile players' },
+  { id:'business',  name:'Business',     icon:'💼', subscribers:280000, desc:'Operators, marketers & founders' },
+  { id:'health',    name:'Health',       icon:'🩺', subscribers:260000, desc:'Wellness, nutrition & medical professionals' },
+  { id:'education', name:'Education',    icon:'🎓', subscribers:230000, desc:'Students, teachers & lifelong learners' },
+  { id:'fashion',   name:'Fashion',      icon:'👗', subscribers:210000, desc:'Style, beauty & retail shoppers' },
+  { id:'food',      name:'Food & Drink', icon:'🍳', subscribers:190000, desc:'Home cooks & restaurant lovers' },
+  { id:'travel',    name:'Travel',       icon:'✈️', subscribers:175000, desc:'Frequent flyers & holiday planners' },
+  { id:'marketing', name:'Marketing',    icon:'📣', subscribers:165000, desc:'Growth, ads & content marketers' },
+  { id:'fitness',   name:'Fitness',      icon:'🏋️', subscribers:150000, desc:'Gym-goers & home workout subscribers' },
+  { id:'crypto',    name:'Crypto',       icon:'₿',  subscribers:140000, desc:'Traders & web3 enthusiasts' }
+];
+const EMAIL_TOPIC_MAP = {};
+EMAIL_TOPICS.forEach(t => { EMAIL_TOPIC_MAP[t.id] = t; });
+
+/* ============================================================
+   ZONE INVENTORY
+   ============================================================ */
+const ZONE_GEOS = ['United States','United Kingdom','India','Germany','Canada','Australia','Brazil',
+  'France','Japan','Netherlands','Spain','Mexico','Indonesia','Nigeria','South Africa'];
+function zoneCode(used){
+  let code;
+  do { code = String(Math.floor(10000 + Math.random() * 90000)); } while(used.has(code));
+  used.add(code);
+  return code + '-ID';
+}
+function migrateZoneNames(zones){
+  const used = new Set();
+  zones.forEach(z => { if(/^\d{5}-ID$/.test(z.name || '')) used.add(z.name.slice(0, 5)); });
+  zones.forEach(z => {
+    if(!/^\d{5}-ID$/.test(z.name || '')) z.name = zoneCode(used);
+  });
+  return zones;
+}
+function generateZones(n){
+  const out = [];
+  const used = new Set();
+  for(let i = 0; i < (n || 20); i++){
+    const f = FORMATS[Math.floor(Math.random() * FORMATS.length)];
+    out.push({
+      id: uid('z'),
+      name: zoneCode(used),
+      format: f.id,
+      country: ZONE_GEOS[Math.floor(Math.random() * ZONE_GEOS.length)],
+      quality: +(0.6 + Math.random() * 0.9).toFixed(2),
+      floorCpm: +(2 + Math.random() * 6).toFixed(2),
+      capacity: Math.round(20 + Math.random() * 480) * 1000,
+      createdAt: Date.now()
+    });
+  }
+  return out;
+}
+function eligibleZones(c){
+  const all = state.zones || [];
+  const wl = Array.isArray(c.whitelist) ? c.whitelist : [];
+  const bl = Array.isArray(c.blacklist) ? c.blacklist : [];
+  let list = wl.length ? all.filter(z => wl.includes(z.id)) : all.slice();
+  if(bl.length) list = list.filter(z => !bl.includes(z.id));
+  return list;
+}
+function distributeZoneData(c, d){
+  const zones = eligibleZones(c);
+  if(!zones.length) return;
+  c.zoneStats = c.zoneStats || {};
+  const weights = zones.map(z => Math.max(0.2, z.quality || 1) * (0.5 + Math.random()));
+  const sum = weights.reduce((a, b) => a + b, 0) || 1;
+  zones.forEach((z, i) => {
+    const w = weights[i] / sum;
+    const s = c.zoneStats[z.id] || (c.zoneStats[z.id] = { impr:0, clicks:0, conv:0, spend:0 });
+    s.impr += d.impr * w;
+    s.clicks += d.clicks * w;
+    s.conv += d.conv * w;
+    s.spend += d.spend * w;
+  });
+}
+
+function formatsForType(t){ return FORMATS.filter(f => f.type === t); }
+function typeForFormat(fid){ return FORMAT_MAP[fid] ? FORMAT_MAP[fid].type : 'ad'; }
+function typeChip(t){
+  const d = CTYPE_MAP[t] || CTYPE_MAP.ad;
+  return `<span class="ctype-chip ${d.badge}">${d.icon} ${esc(d.name)}</span>`;
+}
+
+/* ============================================================
+   IN-HOUSE OFFERS
+   ============================================================ */
+const OFFERS = [
+  { id:'app_trial', emoji:'📱', name:'App Trial', type:'CPI', cvr:0.060, payout:'$18.00', payoutValue:18.00,
+    rotator:true, rotatorUrls:['https://track.adnet.example/app-trial/offer-a','https://track.adnet.example/app-trial/offer-b','https://track.adnet.example/app-trial/offer-c'] },
+  { id:'game_trial', emoji:'🎮', name:'Game Trial', type:'CPA', cvr:0.052, payout:'$12.50', payoutValue:12.50,
+    rotator:true, rotatorUrls:['https://track.adnet.example/game-trial/offer-a','https://track.adnet.example/game-trial/offer-b','https://track.adnet.example/game-trial/offer-c'] },
+  { id:'dollar_trial', emoji:'💵', name:'$1 Trial', type:'CPA', cvr:0.080, payout:'$28.00', payoutValue:28.00,
+    rotator:true, rotatorUrls:['https://track.adnet.example/dollar-trial/offer-a','https://track.adnet.example/dollar-trial/offer-b','https://track.adnet.example/dollar-trial/offer-c'] },
+  { id:'email_submit', emoji:'📧', name:'Email Submit', type:'CPA', cvr:0.090, payout:'$4.20', payoutValue:4.20,
+    rotator:true, rotatorUrls:['https://track.adnet.example/email-submit/offer-a','https://track.adnet.example/email-submit/offer-b','https://track.adnet.example/email-submit/offer-c'] },
+  { id:'sweepstakes', emoji:'🎰', name:'Sweepstakes', type:'CPL', cvr:0.070, payout:'$6.50', payoutValue:6.50,
+    rotator:true, rotatorUrls:['https://track.adnet.example/sweepstakes/offer-a','https://track.adnet.example/sweepstakes/offer-b','https://track.adnet.example/sweepstakes/offer-c'] },
+  { id:'rotator', emoji:'🔄', name:'Affiliate Offer Rotator', type:'ROTATOR', cvr:0.045, payout:'varies', payoutValue:11.00,
+    rotator:true, rotatorUrls:['https://track.adnet.example/affiliate/offer-a','https://track.adnet.example/affiliate/offer-b','https://track.adnet.example/affiliate/offer-c','https://track.adnet.example/affiliate/offer-d','https://track.adnet.example/affiliate/offer-e'] }
+];
+const OFFER_MAP = {};
+OFFERS.forEach(o => { OFFER_MAP[o.id] = o; });
+OFFER_MAP.custom = { id:'custom', emoji:'✍️', name:'Custom Offer', type:'CUSTOM', cvr:0.055, payout:'custom', payoutValue:0, rotator:false };
+function offerValue(id){
+  const o = OFFER_MAP[id];
+  return o && o.payoutValue != null ? o.payoutValue : 0;
+}
+
+/* ============================================================
+   SIMULATION BASELINES
+   ============================================================ */
+const FORMAT_CTR = { native:0.015, push:0.032, pop:0.028, banner:0.006, social:0.022, email:0.011, fb:0.021, comment:0.009 };
+const FORMAT_CPM = { native:6.5, push:4.2, pop:3.8, banner:2.9, social:7.2, email:5.5, fb:8.0, comment:3.2 };
+
+function campaignCvr(c){
+  if(c.offer === 'custom') return 0;
+  const o = OFFER_MAP[c.offer];
+  return o && o.cvr != null ? o.cvr : 0.012;
+}
+function defaultBidForFormat(format){
+  const cpm = FORMAT_CPM[format] || 5;
+  const ctrBase = FORMAT_CTR[format] || 0.012;
+  return { cpm:+cpm.toFixed(2), cpc:+((cpm / 1000) / ctrBase).toFixed(2) };
+}
+function campaignBid(c){
+  const def = defaultBidForFormat(c.format || 'native');
+  if(c.bidModel === 'cpc'){
+    const v = Number(c.cpc);
+    return { model:'cpc', value:(isFinite(v) && v > 0) ? v : def.cpc };
+  }
+  const v = Number(c.cpm);
+  return { model:'cpm', value:(isFinite(v) && v > 0) ? v : def.cpm };
+}
+
+/* ============================================================
+   COUNTRIES
+   ============================================================ */
+const COUNTRIES = [
+  'Afghanistan','Albania','Algeria','Andorra','Angola','Antigua and Barbuda','Argentina',
+  'Armenia','Australia','Austria','Azerbaijan','Bahamas','Bahrain','Bangladesh','Barbados',
+  'Belarus','Belgium','Belize','Benin','Bhutan','Bolivia','Bosnia and Herzegovina','Botswana',
+  'Brazil','Brunei','Bulgaria','Burkina Faso','Burundi','Cabo Verde','Cambodia','Cameroon',
+  'Canada','Central African Republic','Chad','Chile','China','Colombia','Comoros',
+  'Congo (Republic of the)','Congo (Democratic Republic of the)','Costa Rica',"Côte d'Ivoire",
+  'Croatia','Cuba','Cyprus','Czechia','Denmark','Djibouti','Dominica','Dominican Republic',
+  'Ecuador','Egypt','El Salvador','Equatorial Guinea','Eritrea','Estonia','Eswatini','Ethiopia',
+  'Fiji','Finland','France','Gabon','Gambia','Georgia','Germany','Ghana','Greece','Grenada',
+  'Guatemala','Guinea','Guinea-Bissau','Guyana','Haiti','Honduras','Hong Kong','Hungary',
+  'Iceland','India','Indonesia','Iran','Iraq','Ireland','Israel','Italy','Jamaica','Japan',
+  'Jordan','Kazakhstan','Kenya','Kiribati','Kosovo','Kuwait','Kyrgyzstan','Laos','Latvia',
+  'Lebanon','Lesotho','Liberia','Libya','Liechtenstein','Lithuania','Luxembourg','Macao',
+  'Madagascar','Malawi','Malaysia','Maldives','Mali','Malta','Marshall Islands','Mauritania',
+  'Mauritius','Mexico','Micronesia','Moldova','Monaco','Mongolia','Montenegro','Morocco',
+  'Mozambique','Myanmar','Namibia','Nauru','Nepal','Netherlands','New Zealand','Nicaragua',
+  'Niger','Nigeria','North Korea','North Macedonia','Norway','Oman','Pakistan','Palau',
+  'Palestine','Panama','Papua New Guinea','Paraguay','Peru','Philippines','Poland','Portugal',
+  'Puerto Rico','Qatar','Romania','Russia','Rwanda','Saint Kitts and Nevis','Saint Lucia',
+  'Saint Vincent and the Grenadines','Samoa','San Marino','Sao Tome and Principe','Saudi Arabia',
+  'Senegal','Serbia','Seychelles','Sierra Leone','Singapore','Slovakia','Slovenia',
+  'Solomon Islands','Somalia','South Africa','South Korea','South Sudan','Spain','Sri Lanka',
+  'Sudan','Suriname','Sweden','Switzerland','Syria','Taiwan','Tajikistan','Tanzania','Thailand',
+  'Timor-Leste','Togo','Tonga','Trinidad and Tobago','Tunisia','Turkey','Turkmenistan','Tuvalu',
+  'Uganda','Ukraine','United Arab Emirates','United Kingdom','United States','Uruguay',
+  'Uzbekistan','Vanuatu','Vatican City','Venezuela','Vietnam','Yemen','Zambia','Zimbabwe'
+];
+const WORLDWIDE = 'Worldwide';
+
+
+/* ============================================================
+   STATE
+   ============================================================ */
+const KEY = 'adnet.v12';
+const START_BALANCE = 5000;
+let state;
+
+function defaultState(){
+  return { balance: START_BALANCE, credited: 0, campaigns: [], tx: [], zones: generateZones(20) };
+}
+function normalizeCampaign(c){
+  const format = FORMAT_MAP[c.format] ? c.format : 'native';
+  const campaignType = CTYPE_MAP[c.campaignType] ? c.campaignType : typeForFormat(format);
+  const def = defaultBidForFormat(format);
+  const bidModel = campaignType !== 'ad' ? 'cpm'
+    : c.bidModel === 'cpc' ? 'cpc' : 'cpm';
+  const validNets = networksForFormat(format);
+  const network = validNets.some(n => n.id === c.network) ? c.network : (validNets[0] ? validNets[0].id : '');
+  const base = {
+    campaignType, format, conversions:0, payout:0, offer:'app_trial', topic:'',
+    offerUrl:'', rotatorUrls:[], prelander:false, autoOptimize:false, bidModel,
+    cpm: def.cpm, cpc: def.cpc, approved:true, status:'active',
+    budget:0, spend:0, impr:0, clicks:0,
+    dailyBudget:0, os:[], browsers:[], connection:'all', scheduleDays:[],
+    freqCap:0, whitelist:[], blacklist:[], zoneStats:{}, daySpend:0, dayKey:''
+  };
+  const out = Object.assign(base, c, { campaignType, format, bidModel, network });
+  ['whitelist', 'blacklist'].forEach(k => {
+    if(typeof out[k] === 'string') out[k] = out[k].split(',').map(x => x.trim()).filter(Boolean);
+    if(!Array.isArray(out[k])) out[k] = [];
+  });
+  if(!out.zoneStats || typeof out.zoneStats !== 'object') out.zoneStats = {};
+  out.topic = out.campaignType === 'email' && EMAIL_TOPIC_MAP[out.topic] ? out.topic : '';
+  return out;
+}
+function loadState(){
+  let raw = null;
+  try{ raw = localStorage.getItem(KEY); }catch(e){}
+  if(!raw) return defaultState();
+  try{
+    const p = JSON.parse(raw);
+    return {
+      balance: typeof p.balance === 'number' ? p.balance : START_BALANCE,
+      campaigns: (Array.isArray(p.campaigns) ? p.campaigns : []).map(normalizeCampaign),
+      tx: Array.isArray(p.tx) ? p.tx : [],
+      credited: typeof p.credited === 'number' ? p.credited : 0,
+      zones: migrateZoneNames(Array.isArray(p.zones) && p.zones.length ? p.zones : generateZones(20))
+    };
+  }catch(e){ return defaultState(); }
+}
+function saveState(){
+  try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){}
+}
+
+/* ============================================================
+   CONVERSION PAYOUTS -> AD BUDGET
+   ============================================================ */
+function creditPayout(c, convCount){
+  if(!convCount || convCount <= 0) return 0;
+  const pv = offerValue(c.offer);
+  if(pv <= 0) return 0;
+  const amt = convCount * pv;
+  c.payout = +((c.payout || 0) + amt).toFixed(2);
+  state.credited = +((state.credited || 0) + amt).toFixed(2);
+  state.balance = +(state.balance + amt).toFixed(2);
+  return amt;
+}
+
+/* ============================================================
+   BALANCE
+   ============================================================ */
+let selectedAmount = null;
+function pushTx(kind, label, amount){
+  state.tx = state.tx || [];
+  state.tx.unshift({ id: uid('t'), ts: Date.now(), kind, label, amount });
+  if(state.tx.length > 40) state.tx.length = 40;
+}
+function updateBalanceDisplay(){
+  const el = $('#balanceDisplay');
+  if(el) el.textContent = money(state.balance);
+  const cur = $('#balanceModalCurrent');
+  if(cur) cur.textContent = money(state.balance);
+  renderBells();
+}
+function openBalanceModal(){
+  updateBalanceDisplay();
+  $('#fBalanceAmount').value = '';
+  selectedAmount = null;
+  $$('#amountPresets .amount-chip').forEach(c => c.classList.remove('on'));
+  $('#balanceModal').classList.add('open');
+  setTimeout(() => $('#fBalanceAmount').focus(), 80);
+}
+function closeBalanceModal(){ $('#balanceModal').classList.remove('open'); }
+function addBalance(){
+  const custom = Number($('#fBalanceAmount').value) || 0;
+  const amount = custom > 0 ? custom : selectedAmount;
+  if(!amount || amount <= 0){ toast('Enter an amount to add'); return; }
+  state.balance += Math.round(amount);
+  pushTx('deposit', 'Balance top-up', Math.round(amount));
+  saveState();
+  updateBalanceDisplay();
+  updateBudgetHint();
+  closeBalanceModal();
+  toast('Added ' + money(amount) + ' to your ad budget');
+  if($('#view-overview').classList.contains('active')) renderOverview();
+  if($('#view-wallet').classList.contains('active')) renderWallet();
+}
+
+/* ============================================================
+   OVERVIEW
+   ============================================================ */
+function renderOverview(){
+  const cs = state.campaigns;
+  const totalImpr = cs.reduce((s, c) => s + (c.impr || 0), 0);
+  const totalConv = cs.reduce((s, c) => s + (c.conversions || 0), 0);
+  const totalClicks = cs.reduce((s, c) => s + (c.clicks || 0), 0);
+  const stats = [
+    { k:'Impressions', v:fmtNum(totalImpr), d: cs.length ? cs.length + ' campaign' + (cs.length === 1 ? '' : 's') + ' running' : 'no campaigns yet' },
+    { k:'Conversions', v:fmtNum(totalConv), d:'across all campaign types' },
+    { k:'Ad Budget', v:money(state.balance), d:'available to spend', cls:'balance' },
+    { k:'CVR', v:cvr(totalConv, totalClicks), d:'conversions ÷ clicks' }
+  ];
+  $('#statGrid').innerHTML = stats.map(s =>
+    `<div class="stat ${s.cls || ''}"><div class="k">${esc(s.k)}</div><div class="v">${esc(s.v)}</div><div class="d">◦ ${esc(s.d)}</div></div>`
+  ).join('');
+
+  const top = cs.slice().sort((a, b) => (b.conversions || 0) - (a.conversions || 0)).slice(0, 5);
+  const tb = $('#topTable tbody');
+  if(!top.length){
+    tb.innerHTML = `<tr><td colspan="5" style="text-align:center;padding:32px;color:var(--muted)">No campaigns yet. Click “New Campaign” to get started.</td></tr>`;
+    return;
+  }
+  tb.innerHTML = top.map(c => {
+    const f = FORMAT_MAP[c.format] || { name:c.format, icon:'▤' };
+    return `<tr>
+      <td><strong>${esc(c.name)}</strong></td>
+      <td>${typeChip(c.campaignType)}</td>
+      <td><span class="muted">${esc(f.icon)} ${esc(f.name)}</span></td>
+      <td class="num" style="color:var(--accent2)">${c.offer === 'custom' ? '—' : fmtNum(c.conversions || 0)}</td>
+      <td><span class="pill ${c.status}">${c.status}</span></td>
+    </tr>`;
+  }).join('');
+}
+
+/* ============================================================
+   CAMPAIGNS
+   ============================================================ */
+function countrySummary(c){
+  const list = c.countries || [];
+  if(!list.length) return 'No targeting';
+  if(list.includes(WORLDWIDE)) return '🌍 Worldwide';
+  if(list.length === 1) return '📍 ' + list[0];
+  if(list.length === 2) return '📍 ' + list.join(', ');
+  return '📍 ' + list.slice(0, 2).join(', ') + ' +' + (list.length - 2) + ' more';
+}
+function renderCampaigns(){
+  const tb = $('#campTable tbody');
+  const all = state.campaigns;
+  const list = all.filter(c =>
+    (campTypeFilter === 'all' || c.campaignType === campTypeFilter) &&
+    (campFilter === 'all' || c.status === campFilter) &&
+    (!campSearch || c.name.toLowerCase().includes(campSearch))
+  );
+  renderCampCards(list, all);
+  if(!list.length){
+    tb.innerHTML = `<tr><td colspan="11" style="text-align:center;padding:44px;color:var(--muted)">No campaigns yet — click “New Campaign” to launch your first one.</td></tr>`;
+    return;
+  }
+  tb.innerHTML = list.map(c => {
+    const f = FORMAT_MAP[c.format] || { name:c.format, icon:'▤' };
+    const o = OFFER_MAP[c.offer];
+    const offerChip = o ? `<span class="offer-chip">${o.emoji} ${esc(o.name)} <span style="opacity:.75">· ${esc(o.type)}</span></span>` : '';
+    let urlLine = '';
+    if(c.rotatorUrls && c.rotatorUrls.length){
+      urlLine = c.rotatorUrls.length > 1
+        ? `<span title="${esc(c.rotatorUrls.join('\n'))}">🔄 Offer Rotator · ${c.rotatorUrls.length} URLs</span>`
+        : `<span title="${esc(c.rotatorUrls[0])}">🔗 ${esc(shortUrl(c.rotatorUrls[0]))}</span>`;
+    } else if(c.offerUrl){
+      urlLine = `<span title="${esc(c.offerUrl)}">🔗 ${esc(shortUrl(c.offerUrl))}</span>`;
+    }
+    const prelander = c.prelander ? `<span class="prelander-chip">⚡ Auto-prelander</span>` : '';
+    const net = NETWORKS.find(n => n.id === c.network);
+    const topicDef = EMAIL_TOPIC_MAP[c.topic];
+    const topicChip = topicDef ? `<span class="bid-chip">${topicDef.icon} ${esc(topicDef.name)} list</span>` : '';
+    const commentCost = (c.campaignType === 'comment' && net && net.costPerComment) ? `<span class="bid-chip">${+(net.costPerComment * 100).toFixed(2)}¢ / comment</span>` : '';
+    const tCount = (c.os || []).length + (c.browsers || []).length + (c.connection && c.connection !== 'all' ? 1 : 0) + ((c.whitelist || []).length ? 1 : 0) + ((c.blacklist || []).length ? 1 : 0) + (c.freqCap > 0 ? 1 : 0);
+    const bid = (c.bidModel === 'cpc' ? `<span class="bid-chip">CPC ${money2(c.cpc)}</span>`
+      : `<span class="bid-chip">CPM ${money2(c.cpm)}</span>`)
+      + (net ? `<span class="bid-chip">${net.icon} ${esc(net.name)}</span>` : '')
+      + topicChip
+      + commentCost
+      + (tCount ? `<span class="bid-chip">🎯 ${tCount} filters</span>` : '')
+      + `<span class="bid-chip">⬚ ${eligibleZones(c).length} zone${eligibleZones(c).length === 1 ? '' : 's'}</span>`;
+    const capped = (c.budget > 0 && c.spend >= c.budget) ? '<span class="muted" style="font-size:10.5px">⏸ budget reached</span>' : '';
+    const optimize = c.autoOptimize ? '<span class="optimize-chip">⚡ Auto-optimize</span>' : '';
+    const meta = [ `<span>${esc(countrySummary(c))}</span>`, bid, optimize, offerChip, prelander, urlLine, capped ].filter(Boolean).join('<span>·</span>');
+    return `<tr data-id="${c.id}">
+      <td><strong>${esc(c.name)}</strong> <span class="pill ${c.status}" style="margin-left:6px">${c.status}</span><div class="muted" style="font-size:11px;margin-top:3px;display:flex;gap:6px;flex-wrap:wrap;align-items:center">${meta}</div></td>
+      <td>${typeChip(c.campaignType)}</td>
+      <td><span class="muted">${esc(f.icon)} ${esc(f.name)}</span></td>
+      <td class="num">${money(c.budget || 0)}</td>
+      <td class="num">${money(c.spend || 0)}</td>
+      <td class="num">${fmtNum(c.impr || 0)}</td>
+      <td class="num">${fmtNum(c.clicks || 0)}</td>
+      <td class="num" style="color:var(--accent2)">${c.offer === 'custom' ? '—' : fmtNum(c.conversions || 0)}</td>
+      <td class="num" style="color:var(--green)">${c.offer === 'custom' ? '—' : cvr(c.conversions || 0, c.clicks || 0)}</td>
+      <td class="num">${ctr(c.clicks || 0, c.impr || 0)}</td>
+      <td style="text-align:right;white-space:nowrap"><button class="btn sm" data-act="zones" data-id="${c.id}" title="Zone breakdown">⬚</button> <button class="btn sm" data-act="optimize" data-id="${c.id}" title="${c.autoOptimize ? 'Disable' : 'Enable'} auto-optimize">⚡</button> <button class="btn sm" data-act="toggle" data-id="${c.id}">${c.status === 'active' ? 'Pause' : 'Activate'}</button> <button class="btn sm danger" data-act="delete" data-id="${c.id}">✕</button></td>
+    </tr>`;
+  }).join('');
+}
+function renderCampCards(list, all){
+  const wrap = $('#campCards');
+  if(!wrap) return;
+  if(!list.length){
+    wrap.innerHTML = `<div class="empty" style="padding:34px 18px"><div class="big">◎</div><h4>No campaigns</h4><p>${all.length ? 'No campaigns match your filters.' : 'Launch your first campaign to see it here.'}</p></div>`;
+    return;
+  }
+  wrap.innerHTML = list.map(c => {
+    const f = FORMAT_MAP[c.format] || { name:c.format, icon:'▤' };
+    const net = NETWORKS.find(n => n.id === c.network);
+    const topic = EMAIL_TOPIC_MAP[c.topic];
+    return `<div class="camp-card" data-id="${c.id}">
+      <div class="cc-top">
+        <div class="cc-name">${esc(c.name)}</div>
+        <span class="pill ${c.status}">${c.status}</span>
+      </div>
+      <div class="cc-chips">
+        ${typeChip(c.campaignType)}
+        <span class="bid-chip">${esc(f.icon)} ${esc(f.name)}</span>
+        ${net ? `<span class="bid-chip">${net.icon} ${esc(net.name)}</span>` : ''}
+        ${topic ? `<span class="bid-chip">${topic.icon} ${esc(topic.name)}</span>` : ''}
+        <span class="bid-chip">${c.bidModel === 'cpc' ? 'CPC ' + money2(c.cpc) : 'CPM ' + money2(c.cpm)}</span>
+        <span class="bid-chip">⬚ ${eligibleZones(c).length}</span>
+      </div>
+      <div class="cc-metrics">
+        <div><span>Spend</span><b>${money(c.spend || 0)}</b></div>
+        <div><span>Impr.</span><b>${fmtNum(c.impr || 0)}</b></div>
+        <div><span>Clicks</span><b>${fmtNum(c.clicks || 0)}</b></div>
+        <div><span>Conv.</span><b>${c.offer === 'custom' ? '—' : fmtNum(c.conversions || 0)}</b></div>
+      </div>
+      <div class="cc-actions">
+        <button class="btn sm" data-act="toggle" data-id="${c.id}">${c.status === 'active' ? 'Pause' : 'Activate'}</button>
+        <button class="btn sm" data-act="optimize" data-id="${c.id}" title="Auto-optimize">⚡</button>
+        <button class="btn sm" data-act="zones" data-id="${c.id}" title="Zone breakdown">⬚</button>
+        <button class="btn sm danger" data-act="delete" data-id="${c.id}">✕</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+function toggleCampaign(id){
+  const c = state.campaigns.find(x => x.id === id);
+  if(!c) return;
+  c.status = c.status === 'active' ? 'paused' : 'active';
+  saveState();
+  renderCampaigns();
+  renderBells();
+  toast('Campaign ' + (c.status === 'active' ? 'activated' : 'paused'));
+}
+function openZoneBreakdown(id){
+  const c = state.campaigns.find(x => x.id === id);
+  if(!c) return;
+  $('#zbTitle').textContent = 'Zone breakdown · ' + c.name;
+  const zs = c.zoneStats || {};
+  const rows = Object.keys(zs)
+    .map(zid => ({ z: state.zones.find(x => x.id === zid), s: zs[zid] }))
+    .filter(r => r.z && (r.s.impr || 0) > 0)
+    .sort((a, b) => b.s.impr - a.s.impr);
+  const wl = (c.whitelist || []).length;
+  const bl = (c.blacklist || []).length;
+  let html = `<div class="balance-hint" style="margin-bottom:12px">⬚ ${eligibleZones(c).length} eligible zones · ✅ ${wl} whitelisted · 🚫 ${bl} blocked</div>`;
+  if(!rows.length){
+    html += '<div class="tx-empty">No zone delivery yet. Zones fill in as the campaign runs.</div>';
+  } else {
+    html += `<div class="table-scroll"><table><thead><tr><th>Zone</th><th>Impr.</th><th>Clicks</th><th>CTR</th><th>Conv.</th><th>Spend</th></tr></thead><tbody>` +
+      rows.map(({ z, s }) => `<tr>
+        <td><strong>${esc(z.name)}</strong></td>
+        <td class="num">${fmtNum(s.impr || 0)}</td>
+        <td class="num">${fmtNum(s.clicks || 0)}</td>
+        <td class="num">${ctr(s.clicks || 0, s.impr || 0)}</td>
+        <td class="num">${fmtNum(s.conv || 0)}</td>
+        <td class="num">${money(s.spend || 0)}</td>
+      </tr>`).join('') +
+      '</tbody></table></div>';
+  }
+  $('#zbBody').innerHTML = html;
+  $('#zbModal').classList.add('open');
+}
+function toggleOptimize(id){
+  const c = state.campaigns.find(x => x.id === id);
+  if(!c) return;
+  c.autoOptimize = !c.autoOptimize;
+  saveState();
+  renderCampaigns();
+  toast('Auto-optimize ' + (c.autoOptimize ? 'enabled' : 'disabled'));
+}
+function deleteCampaign(id){
+  const c = state.campaigns.find(x => x.id === id);
+  if(!c) return;
+  const refund = Math.max(0, (c.budget || 0) - (c.spend || 0));
+  state.balance += refund;
+  if(refund > 0) pushTx('refund', 'Campaign deleted · ' + c.name, refund);
+  state.campaigns = state.campaigns.filter(x => x.id !== id);
+  saveState();
+  updateBalanceDisplay();
+  renderCampaigns();
+  renderOverview();
+  updateCounts();
+  toast('Campaign deleted' + (refund > 0 ? ' · ' + money(refund) + ' returned to budget' : ''));
+}
+
+
+
+/* ============================================================
+   CAMPAIGN LIST FILTERS
+   ============================================================ */
+let campFilter = 'all';
+let campTypeFilter = 'all';
+let campSearch = '';
+
+/* ============================================================
+   WALLET
+   ============================================================ */
+function renderWallet(){
+  $('#walletBalance').textContent = money(state.balance);
+  $('#walletCredited').textContent = money(state.credited || 0);
+  const tx = state.tx || [];
+  const added = tx.filter(t => t.kind === 'deposit').reduce((s, t) => s + t.amount, 0);
+  const spent = tx.filter(t => t.kind === 'spend').reduce((s, t) => s + Math.abs(t.amount), 0);
+  const stats = [
+    { k:'Total added', v:money(added), d:'wallet top-ups' },
+    { k:'Total spent', v:money(spent), d:'campaign launches' }
+  ];
+  $('#walletStats').innerHTML = stats.map(s =>
+    `<div class="stat ${s.cls || ''}"><div class="k">${esc(s.k)}</div><div class="v">${esc(s.v)}</div><div class="d">◦ ${esc(s.d)}</div></div>`
+  ).join('');
+  const list = $('#txList');
+  if(!tx.length){
+    list.innerHTML = '<div class="tx-empty">No transactions yet. Add funds or launch a campaign.</div>';
+    return;
+  }
+  list.innerHTML = tx.map(t => {
+    const pos = t.amount > 0;
+    const ico = t.kind === 'deposit' ? '⬆' : t.kind === 'refund' ? '↩' : '⬇';
+    const when = new Date(t.ts).toLocaleString(undefined, { month:'short', day:'numeric', hour:'2-digit', minute:'2-digit' });
+    return `<div class="tx-row">
+      <div class="tx-ico">${ico}</div>
+      <div class="tx-main"><div class="tx-label">${esc(t.label)}</div><div class="tx-date">${esc(when)}</div></div>
+      <div class="tx-amt ${pos ? 'pos' : 'neg'}">${pos ? '+' : '−'}${money(Math.abs(t.amount))}</div>
+    </div>`;
+  }).join('');
+}
+
+/* ============================================================
+   ZONES PAGE
+   ============================================================ */
+function zoneAggregates(){
+  const agg = {};
+  state.zones.forEach(z => { agg[z.id] = { zone:z, impr:0, clicks:0, conv:0, spend:0, campaigns:0 }; });
+  state.campaigns.forEach(c => {
+    const zs = c.zoneStats || {};
+    Object.keys(zs).forEach(id => {
+      const a = agg[id];
+      if(!a) return;
+      const s = zs[id];
+      a.impr += s.impr || 0;
+      a.clicks += s.clicks || 0;
+      a.conv += s.conv || 0;
+      a.spend += s.spend || 0;
+      if((s.impr || 0) > 0) a.campaigns++;
+    });
+  });
+  return agg;
+}
+function renderZones(){
+  const agg = zoneAggregates();
+  const tot = Object.values(agg).reduce((a, z) => ({
+    impr: a.impr + z.impr, clicks: a.clicks + z.clicks, conv: a.conv + z.conv, spend: a.spend + z.spend
+  }), { impr:0, clicks:0, conv:0, spend:0 });
+  const stats = [
+    { k:'Zones', v:fmtNum(state.zones.length), d:'publisher inventory' },
+    { k:'Impressions', v:fmtNum(tot.impr), d:'delivered across zones' },
+    { k:'Conversions', v:fmtNum(tot.conv), d:'from campaign delivery' },
+    { k:'Zone spend', v:money(tot.spend), d:'media cost' }
+  ];
+  $('#zoneStats').innerHTML = stats.map(s =>
+    `<div class="stat"><div class="k">${esc(s.k)}</div><div class="v">${esc(s.v)}</div><div class="d">◦ ${esc(s.d)}</div></div>`
+  ).join('');
+  const list = state.zones.slice().sort((a, b) => (agg[b.id].impr || 0) - (agg[a.id].impr || 0));
+  $('#zoneGrid').innerHTML = list.map(z => {
+    const a = agg[z.id];
+    const f = FORMAT_MAP[z.format] || { name:z.format, icon:'▤' };
+    return `<div class="zone-card">
+      <div class="zc-head">
+        <div class="zc-ico">${f.icon}</div>
+        <div style="min-width:0"><div class="zc-name">${esc(z.name)}</div></div>
+        <span class="zone-q" title="Quality score">q${Number(z.quality || 1).toFixed(1)}</span>
+      </div>
+      <div class="zc-grid">
+        <div><span class="zc-k">Impr.</span><span class="zc-v">${fmtNum(a.impr)}</span></div>
+        <div><span class="zc-k">Clicks</span><span class="zc-v">${fmtNum(a.clicks)}</span></div>
+        <div><span class="zc-k">CTR</span><span class="zc-v">${ctr(a.clicks, a.impr)}</span></div>
+        <div><span class="zc-k">Conv.</span><span class="zc-v">${fmtNum(a.conv)}</span></div>
+        <div><span class="zc-k">Spend</span><span class="zc-v">${money(a.spend)}</span></div>
+      </div>
+      <div class="zc-foot"><span>⬚ ${esc(f.name)} · floor ${money2(z.floorCpm)} CPM</span><span>${fmtNum(z.capacity)} / day · ${a.campaigns} campaign${a.campaigns === 1 ? '' : 's'}</span></div>
+    </div>`;
+  }).join('');
+}
+
+/* ============================================================
+   NOTIFICATIONS
+   ============================================================ */
+function renderBells(){
+  const items = [];
+  state.campaigns.slice(0, 4).forEach(c => {
+    if(c.budget > 0 && c.spend >= c.budget) items.push(['⏸', `<b>${esc(c.name)}</b> reached its budget`]);
+    else if(c.status === 'paused') items.push(['⏸', `<b>${esc(c.name)}</b> is paused`]);
+    else items.push(['✓', `<b>${esc(c.name)}</b> is approved and delivering`]);
+  });
+  if(state.balance < 100) items.push(['⚠️', 'Ad budget is low - add funds to keep campaigns running']);
+  if(!items.length) items.push(['👋', 'Welcome to AdNet - create your first campaign']);
+  const badge = $('#bellBadge');
+  if(badge){
+    badge.textContent = items.length > 9 ? '9+' : String(items.length);
+    badge.style.display = items.length ? '' : 'none';
+  }
+  const list = $('#bellList');
+  if(list) list.innerHTML = items.map(([ico, txt]) => `<div class="bell-item"><span class="b-ico">${ico}</span><span>${txt}</span></div>`).join('');
+}
+
+/* ============================================================
+   MODAL TABS
+   ============================================================ */
+function setCampTab(tab){
+  $$('#campTabs .tab').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+  $$('#campModal .tab-pane').forEach(p => p.classList.toggle('on', p.dataset.pane === tab));
+}
+
+/* ============================================================
+   COUNTRY PICKER
+   ============================================================ */
+let selectedCountries = new Set();
+
+function renderCountryList(filter){
+  const q = (filter || '').trim().toLowerCase();
+  const matches = COUNTRIES.filter(c => c.toLowerCase().includes(q));
+  let html = '';
+  if(!q || 'worldwide'.includes(q)){
+    html += `<label class="picker-item ww"><input type="checkbox" data-country="${WORLDWIDE}" ${selectedCountries.has(WORLDWIDE) ? 'checked' : ''}><span>🌍 Worldwide — all countries</span></label>`;
+  }
+  html += matches.map(c => `<label class="picker-item"><input type="checkbox" data-country="${esc(c)}" ${selectedCountries.has(c) ? 'checked' : ''}><span>${esc(c)}</span></label>`).join('');
+  if(!html) html = '<div class="picker-empty">No countries match that search.</div>';
+  $('#countryList').innerHTML = html;
+}
+function updateCountryLabel(){
+  const n = selectedCountries.size;
+  const label = $('#countryBtnLabel');
+  const count = $('#countryCount');
+  if(n === 0){ label.textContent = 'Select countries…'; count.textContent = '— none selected'; return; }
+  if(n === 1 && selectedCountries.has(WORLDWIDE)){ label.textContent = '🌍 Worldwide'; count.textContent = 'all countries'; return; }
+  const arr = Array.from(selectedCountries);
+  label.textContent = arr.length <= 3 ? arr.join(', ') : arr.slice(0, 2).join(', ') + ' +' + (arr.length - 2) + ' more';
+  count.textContent = n + ' selected';
+}
+function onCountryChange(e){
+  const cb = e.target.closest('input[data-country]');
+  if(!cb) return;
+  const name = cb.dataset.country;
+  if(name === WORLDWIDE){
+    if(cb.checked) selectedCountries = new Set([WORLDWIDE]);
+    else selectedCountries.delete(WORLDWIDE);
+    renderCountryList($('#countrySearch').value);
+  } else {
+    if(cb.checked){ selectedCountries.delete(WORLDWIDE); selectedCountries.add(name); }
+    else selectedCountries.delete(name);
+    const ww = $('#countryList input[data-country="Worldwide"]');
+    if(ww) ww.checked = false;
+  }
+  updateCountryLabel();
+}
+function openCountryPanel(){
+  const btn = $('#countryBtn');
+  const panel = $('#countryPanel');
+  panel.classList.add('open');
+  btn.classList.add('is-open');
+  btn.setAttribute('aria-expanded', 'true');
+
+  if(window.matchMedia('(max-width:600px)').matches){
+    panel.style.top = '';
+    panel.style.left = '';
+    panel.style.width = '';
+  } else {
+    const r = btn.getBoundingClientRect();
+    const panelH = panel.offsetHeight || 340;
+    const spaceBelow = window.innerHeight - r.bottom - 8;
+    const spaceAbove = r.top - 8;
+    const top = (spaceBelow >= panelH || spaceBelow >= spaceAbove)
+      ? r.bottom + 6
+      : Math.max(8, r.top - panelH - 6);
+    let left = Math.min(r.left, window.innerWidth - r.width - 8);
+    left = Math.max(8, left);
+    panel.style.top = top + 'px';
+    panel.style.left = left + 'px';
+    panel.style.width = r.width + 'px';
+  }
+  $('#countrySearch').focus();
+}
+function closeCountryPanel(){
+  $('#countryPanel').classList.remove('open');
+  $('#countryBtn').classList.remove('is-open');
+  $('#countryBtn').setAttribute('aria-expanded', 'false');
+}
+function resetCountryPicker(){
+  selectedCountries = new Set();
+  $('#countrySearch').value = '';
+  renderCountryList('');
+  updateCountryLabel();
+  closeCountryPanel();
+}
+
+/* ============================================================
+   CAMPAIGN TYPE / BID / OFFER CONTROLS
+   ============================================================ */
+let currentType = 'ad';
+let currentBid = 'cpm';
+let currentNetwork = '';
+let currentTopic = '';
+let offerMode = 'inhouse';
+let lastInhouseOffer = 'app_trial';
+let selectedOffer = 'app_trial';
+let autoOptimize = true;
+let zoneWhite = new Set();
+let zoneBlack = new Set();
+
+function renderZonePickList(filter){
+  const listEl = $('#zonePickList');
+  if(!listEl) return;
+  const q = (filter || '').trim().toLowerCase();
+  const zones = (state.zones || []).filter(z =>
+    !q || z.name.toLowerCase().includes(q)
+  );
+  listEl.innerHTML = zones.map(z => {
+    const w = zoneWhite.has(z.id);
+    const b = zoneBlack.has(z.id);
+    return `<div class="zone-pick${b ? ' is-blocked' : ''}" data-zone-id="${z.id}">
+      <div class="zp-main">
+        <div class="zp-name">${esc(z.name)}</div>
+        <div class="zp-meta">q${Number(z.quality || 1).toFixed(1)}</div>
+      </div>
+      <button type="button" class="zp-btn allow${w ? ' on' : ''}" data-zone-act="allow">Allow</button>
+      <button type="button" class="zp-btn block${b ? ' on' : ''}" data-zone-act="block">Block</button>
+    </div>`;
+  }).join('') || '<div class="picker-empty">No zones match that search.</div>';
+  updateZonePickSummary();
+}
+function updateZonePickSummary(){
+  const el = $('#zonePickSummary');
+  if(!el) return;
+  el.innerHTML = (zoneWhite.size
+    ? `✅ Whitelist: <b>${zoneWhite.size}</b> zone${zoneWhite.size === 1 ? '' : 's'}`
+    : '⬚ All zones eligible')
+    + ` · 🚫 Blocked: <b>${zoneBlack.size}</b>`;
+}
+function onZonePickClick(e){
+  const btn = e.target.closest('[data-zone-act]');
+  if(!btn) return;
+  const row = btn.closest('[data-zone-id]');
+  if(!row) return;
+  const id = row.dataset.zoneId;
+  if(btn.dataset.zoneAct === 'allow'){
+    if(zoneWhite.has(id)) zoneWhite.delete(id);
+    else { zoneWhite.add(id); zoneBlack.delete(id); }
+  } else {
+    if(zoneBlack.has(id)) zoneBlack.delete(id);
+    else { zoneBlack.add(id); zoneWhite.delete(id); }
+  }
+  const w = zoneWhite.has(id), b = zoneBlack.has(id);
+  row.classList.toggle('is-blocked', b);
+  const ab = row.querySelector('[data-zone-act="allow"]');
+  const bb = row.querySelector('[data-zone-act="block"]');
+  if(ab) ab.classList.toggle('on', w);
+  if(bb) bb.classList.toggle('on', b);
+  updateZonePickSummary();
+}
+
+function populateFormatSelect(type, preferred){
+  const sel = $('#fFormat');
+  const list = formatsForType(type);
+  sel.innerHTML = list.map(f => `<option value="${f.id}">${f.icon} ${f.name}</option>`).join('');
+  sel.value = (preferred && list.some(f => f.id === preferred)) ? preferred : (list[0] ? list[0].id : '');
+  const label = $('#formatFieldLabel');
+  if(label) label.textContent = type === 'ad' ? 'Ad format' : (type === 'email' ? 'Email format' : 'Comment format');
+}
+function renderNetworkOptions(preferred){
+  const row = $('#networkRow');
+  if(!row) return;
+  const list = networksForFormat($('#fFormat').value);
+  if(preferred && list.some(n => n.id === preferred)) currentNetwork = preferred;
+  if(!list.some(n => n.id === currentNetwork)) currentNetwork = list.length ? list[0].id : '';
+  row.innerHTML = list.length
+    ? list.map(n => `<span class="chip${n.id === currentNetwork ? ' on' : ''}" data-network="${n.id}">${n.icon} ${esc(n.name)}</span>`).join('')
+    : '<span class="muted" style="font-size:11.5px">No networks for this format.</span>';
+  updateCommentPricing();
+}
+function renderTopicOptions(){
+  const row = $('#topicRow');
+  if(!row) return;
+  row.innerHTML = EMAIL_TOPICS.map(t =>
+    `<span class="chip${t.id === currentTopic ? ' on' : ''}" data-topic="${t.id}">${t.icon} ${esc(t.name)}</span>`
+  ).join('');
+  updateTopicHint();
+}
+function updateTopicHint(){
+  const el = $('#topicHint');
+  if(!el) return;
+  const t = EMAIL_TOPIC_MAP[currentTopic];
+  el.innerHTML = t
+    ? `Selected list: <b>${esc(t.name)}</b> · ${fmtNum(t.subscribers)} subscribers · ${esc(t.desc)}`
+    : 'Pick a topic to target its email list.';
+}
+function updateCommentPricing(){
+  const box = $('#commentPricing');
+  if(!box) return;
+  const show = currentType === 'comment';
+  box.style.display = show ? 'block' : 'none';
+  if(!show) return;
+  const net = NETWORKS.find(n => n.id === currentNetwork && n.costPerComment);
+  const budget = Math.max(0, Number($('#fBudget').value) || 0);
+  const txt = $('#commentPricingText');
+  if(!txt) return;
+  if(!net){ txt.textContent = 'Select a network to see comment pricing.'; return; }
+  const cents = +(net.costPerComment * 100).toFixed(2);
+  const est = Math.floor(budget / net.costPerComment);
+  txt.innerHTML = `Cost per comment on <b>${esc(net.name)}</b>: <b>${cents}¢</b>` +
+    `<span class="pn-sub">${money2(net.costPerComment * 1000)} per 1,000 comments · with a ${money(budget)} budget you can send about <b>${fmtNum(est)}</b> comments.</span>`;
+}
+function syncTypeFields(){
+  const isEmail = currentType === 'email';
+  const nf = $('#networkField');
+  if(nf) nf.style.display = isEmail ? 'none' : 'block';
+  const ef = $('#emailTopicField');
+  if(ef) ef.style.display = isEmail ? 'block' : 'none';
+  if(isEmail) renderTopicOptions();
+  updateCommentPricing();
+}
+function setCampaignType(type, preferredFormat){
+  currentType = CTYPE_MAP[type] ? type : 'ad';
+  $$('#ctypeRow .ctype-btn').forEach(b => b.classList.toggle('on', b.dataset.ctype === currentType));
+  populateFormatSelect(currentType, preferredFormat);
+  renderNetworkOptions();
+  syncTypeFields();
+  applyBidDefaults($('#fFormat').value);
+  const cpcBtn = $('#bidRow .bid-btn[data-bid="cpc"]');
+  if(cpcBtn) cpcBtn.style.display = currentType === 'ad' ? '' : 'none';
+  if(currentType !== 'ad') setBidModel('cpm');
+}
+function setBidModel(model){
+  if(currentType !== 'ad' && model !== 'cpm') model = 'cpm';
+  currentBid = model === 'cpc' ? 'cpc' : 'cpm';
+  $$('#bidRow .bid-btn').forEach(b => b.classList.toggle('on', b.dataset.bid === currentBid));
+  $('#fCpmWrap').style.display = currentBid === 'cpm' ? 'block' : 'none';
+  $('#fCpcWrap').style.display = currentBid === 'cpc' ? 'block' : 'none';
+}
+function applyBidDefaults(format){
+  const bid = defaultBidForFormat(format);
+  const cpmEl = $('#fCpm');
+  const cpcEl = $('#fCpc');
+  if(cpmEl) cpmEl.value = bid.cpm.toFixed(2);
+  if(cpcEl) cpcEl.value = bid.cpc.toFixed(2);
+}
+function renderOfferList(){
+  const wrap = $('#offerList');
+  if(!wrap) return;
+  wrap.innerHTML = OFFERS.map(o => {
+    const on = offerMode === 'inhouse' && selectedOffer === o.id;
+    return `<button type="button" class="offer-row${on ? ' on' : ''}" data-offer-id="${o.id}">
+      <span class="or-emoji">${o.emoji}</span>
+      <span class="or-main"><span class="or-name">${esc(o.name)}</span><span class="or-meta"><span class="or-type">${esc(o.type)}</span>${o.rotator ? '<span class="or-rotator">🔄 Offer Rotator</span>' : ''}</span></span>
+      <span class="or-right"><span class="or-cvr">${(o.cvr * 100).toFixed(1)}% CVR</span><span class="or-payout">${esc(o.payout)}</span></span>
+    </button>`;
+  }).join('');
+}
+function setOfferMode(mode){
+  offerMode = mode === 'custom' ? 'custom' : 'inhouse';
+  $$('#offerModeRow .offer-mode-btn').forEach(b => b.classList.toggle('on', b.dataset.offerMode === offerMode));
+  $('#offerListWrap').style.display = offerMode === 'inhouse' ? 'block' : 'none';
+  $('#offerUrlField').style.display = offerMode === 'custom' ? 'block' : 'none';
+  selectedOffer = offerMode === 'custom' ? 'custom' : (lastInhouseOffer || 'app_trial');
+  renderOfferList();
+}
+function updateBudgetHint(){
+  const hint = $('#budgetBalanceHint');
+  if(!hint) return;
+  const budget = Math.max(0, Number($('#fBudget').value) || 0);
+  const insufficient = budget > state.balance;
+  hint.className = 'balance-hint' + (insufficient ? ' warn' : '');
+  hint.innerHTML = `Available ad budget: <b style="color:${insufficient ? 'var(--red)' : 'var(--green)'}">${money(state.balance)}</b>` +
+    (insufficient ? ` — insufficient <button type="button" class="bh-link" id="bhAddBalance">Add funds</button>` : '');
+  const link = $('#bhAddBalance');
+  if(link) link.addEventListener('click', e => { e.stopPropagation(); openBalanceModal(); });
+}
+
+/* ============================================================
+   CAMPAIGN MODAL
+   ============================================================ */
+function resetDevices(){
+  $$('.chip[data-device]').forEach(ch => {
+    const on = ch.dataset.device === 'desktop' || ch.dataset.device === 'mobile';
+    ch.classList.toggle('on', on);
+  });
+}
+function setAutoOptimize(on){
+  autoOptimize = !!on;
+  const el = $('#fAutoOptimize');
+  if(el) el.classList.toggle('on', autoOptimize);
+}
+function openCampaignModal(type){
+  $('#fName').value = '';
+  $('#fHeadline').value = '';
+  $('#fBody').value = '';
+  $('#fOfferUrl').value = '';
+  $('#fBudget').value = '500';
+  $('#fCta').value = 'Learn more';
+  setOfferMode('inhouse');
+  currentNetwork = '';
+  currentTopic = '';
+  const t = CTYPE_MAP[type] ? type : 'ad';
+  setCampaignType(t, t === 'ad' ? 'native' : null);
+  setBidModel('cpm');
+  applyBidDefaults('native');
+  setAutoOptimize(true);
+  $('#fDailyBudget').value = '0';
+  $('#fFreqCap').value = '';
+  zoneWhite = new Set();
+  zoneBlack = new Set();
+  $('#zoneSearch').value = '';
+  renderZonePickList('');
+  $$('.chip[data-os], .chip[data-browser], .chip[data-conn]').forEach(ch => ch.classList.remove('on'));
+  $$('.chip[data-day]').forEach(ch => ch.classList.add('on'));
+  setCampTab('settings');
+  resetDevices();
+  resetCountryPicker();
+  updateBudgetHint();
+  $('#campModal').classList.add('open');
+  setTimeout(() => $('#fName').focus(), 80);
+}
+function closeCampaignModal(){ $('#campModal').classList.remove('open'); }
+
+function saveCampaign(){
+  const name = $('#fName').value.trim();
+  if(!name){ toast('Give your campaign a name'); return; }
+  const budget = Math.max(0, Number($('#fBudget').value) || 0);
+  if(budget <= 0){ toast('Set a campaign budget'); return; }
+  if(budget > state.balance){ toast('Insufficient ad budget — add funds first'); openBalanceModal(); return; }
+  const format = $('#fFormat').value;
+  const offerUrl = $('#fOfferUrl').value.trim();
+  if(offerMode === 'custom' && !offerUrl){ toast('Enter the custom offer URL'); return; }
+  if(currentType === 'email' && !currentTopic){ toast('Select an email topic'); setCampTab('settings'); return; }
+
+  const bidModel = currentType === 'ad' ? currentBid : 'cpm';
+  let cpm = Math.max(0, Number($('#fCpm').value) || 0);
+  let cpc = Math.max(0, Number($('#fCpc').value) || 0);
+  const def = defaultBidForFormat(format);
+  if(bidModel === 'cpm' && cpm <= 0) cpm = def.cpm;
+  if(bidModel === 'cpc' && cpc <= 0) cpc = def.cpc;
+
+  const devices = $$('.chip[data-device].on').map(el => el.dataset.device);
+  const offerId = offerMode === 'custom' ? 'custom' : selectedOffer;
+  const offerDef = OFFER_MAP[offerId];
+  const dailyBudget = Math.max(0, Number($('#fDailyBudget').value) || 0);
+  const connEl = $('.chip[data-conn].on');
+
+  const c = {
+    id: uid('c'),
+    name,
+    campaignType: currentType,
+    format,
+    network: currentType === 'email' ? '' : currentNetwork,
+    topic: currentType === 'email' ? currentTopic : '',
+    cta: $('#fCta').value,
+    headline: $('#fHeadline').value.trim() || (offerDef ? offerDef.name + ' offer' : 'New campaign'),
+    body: $('#fBody').value.trim() || 'Check out this offer.',
+    budget,
+    bidModel,
+    cpm, cpc,
+    dailyBudget,
+    offer: offerId,
+    offerUrl: offerMode === 'custom' ? offerUrl : '',
+    rotatorUrls: offerMode === 'inhouse' && offerDef && offerDef.rotator ? offerDef.rotatorUrls.slice() : [],
+    prelander: offerMode === 'custom',
+    autoOptimize,
+    devices: devices.length ? devices : ['desktop','mobile'],
+    countries: Array.from(selectedCountries),
+    os: $$('.chip[data-os].on').map(el => el.dataset.os),
+    browsers: $$('.chip[data-browser].on').map(el => el.dataset.browser),
+    connection: connEl ? connEl.dataset.conn : 'all',
+    scheduleDays: $$('.chip[data-day].on').map(el => el.dataset.day),
+    freqCap: Math.max(0, Number($('#fFreqCap').value) || 0),
+    whitelist: Array.from(zoneWhite),
+    blacklist: Array.from(zoneBlack),
+    daySpend: 0, dayKey: '',
+    approved: true,
+    status: 'active',
+    spend: 0, impr: 0, clicks: 0, conversions: 0,
+    createdAt: Date.now()
+  };
+
+  state.balance -= budget;
+  pushTx('spend', 'Campaign launched · ' + name, -budget);
+
+  state.campaigns.unshift(c);
+  saveState();
+  updateBalanceDisplay();
+  renderCampaigns();
+  renderOverview();
+  updateCounts();
+  closeCampaignModal();
+  toast('🚀 “' + name + '” launched and approved');
+  showView(c.campaignType === 'ad' ? 'campaigns' : c.campaignType);
+}
+
+/* ============================================================
+   DELIVERY SIMULATION
+   ============================================================ */
+let simTimer = null;
+let saveTimer = null;
+function debouncedSave(){
+  if(saveTimer) return;
+  saveTimer = setTimeout(() => { saveTimer = null; saveState(); }, 1400);
+}
+function tickCampaign(c){
+  if(c.status !== 'active' || !c.approved) return false;
+  if(!(c.budget > 0) || c.spend >= c.budget) return false;
+  const today = new Date().toISOString().slice(0, 10);
+  if(c.dayKey !== today){ c.dayKey = today; c.daySpend = 0; }
+  if(c.dailyBudget > 0 && c.daySpend >= c.dailyBudget) return false;
+  const ageSec = c.createdAt ? Math.max(0, (Date.now() - c.createdAt) / 1000) : 3600;
+  const ramp = Math.min(1, 0.05 + ageSec / 600);
+  const bid = campaignBid(c);
+  const ctrBase = FORMAT_CTR[c.format] || 0.012;
+  const rate = campaignCvr(c) * (c.autoOptimize ? 1.3 : 1);
+  const remain = c.budget - c.spend;
+  /* pace the budget over a ~60 minute flight, ramping up as the campaign learns */
+  let spendDelta = (c.budget / 720) * ramp * (0.7 + Math.random() * 0.6);
+  if(c.dailyBudget > 0) spendDelta = Math.min(spendDelta, c.dailyBudget - c.daySpend);
+  spendDelta = Math.min(spendDelta, remain);
+  spendDelta = +spendDelta.toFixed(2);
+  if(spendDelta <= 0) return false;
+  let imprDelta, clickDelta;
+  if(bid.model === 'cpm'){
+    imprDelta = Math.max(1, Math.round(spendDelta / bid.value * 1000));
+    clickDelta = Math.max(0, Math.round(imprDelta * ctrBase * (0.7 + Math.random() * 0.7)));
+  } else {
+    clickDelta = Math.round(spendDelta / bid.value);
+    if(clickDelta <= 0) return false;
+    spendDelta = +(clickDelta * bid.value).toFixed(2);
+    if(spendDelta > remain) return false;
+    imprDelta = Math.max(clickDelta, Math.round(clickDelta / ctrBase * (0.85 + Math.random() * 0.3)));
+  }
+  c.spend = +Math.min(c.budget, c.spend + spendDelta).toFixed(2);
+  c.daySpend = +((c.daySpend || 0) + spendDelta).toFixed(2);
+  c.impr += imprDelta;
+  c.clicks += clickDelta;
+  const expected = clickDelta * rate;
+  let convDelta = Math.floor(expected);
+  if(Math.random() < (expected - convDelta)) convDelta++;
+  if(convDelta > 0){
+    c.conversions += convDelta;
+    creditPayout(c, convDelta);
+  }
+  distributeZoneData(c, { impr:imprDelta, clicks:clickDelta, conv:convDelta, spend:spendDelta });
+  return true;
+}
+function tickAll(){
+  let changed = false;
+  state.campaigns.forEach(c => { if(tickCampaign(c)) changed = true; });
+  if(!changed) return;
+  debouncedSave();
+  updateBalanceDisplay();
+  const active = $('.view.active');
+  if(!active) return;
+  if(active.id === 'view-overview') renderOverview();
+  else if(active.id === 'view-campaigns') renderCampaigns();
+}
+function startSim(){
+  if(simTimer) clearInterval(simTimer);
+  simTimer = setInterval(tickAll, 5000);
+}
+
+/* ============================================================
+   NAVIGATION
+   ============================================================ */
+const VIEW_META = {
+  overview:  { title:'Dashboard',  crumb:'Simple network overview', view:'overview' },
+  campaigns: { title:'Campaigns',  crumb:'All campaign types', view:'campaigns', ctype:'all',
+               heading:'Campaigns', sub:'Three distinct campaign types: Ad Campaign, Email Marketing and Comment Marketing. Every campaign is auto-approved on launch.' },
+  email:     { title:'Email Marketing', crumb:'Email campaigns', view:'campaigns', ctype:'email',
+               heading:'Email Marketing', sub:'Newsletter and lifecycle email campaigns.' },
+  comment:   { title:'Comment Marketing', crumb:'Comment campaigns', view:'campaigns', ctype:'comment',
+               heading:'Comment Marketing', sub:'Community and reply campaigns on YouTube, Instagram and TikTok.' },
+  zones:     { title:'Zones',      crumb:'Publisher inventory & performance', view:'zones' },
+  wallet:    { title:'Wallet',     crumb:'Balance & transactions', view:'wallet' }
+};
+function openSidebar(){
+  $('#sidebar').classList.add('open');
+  $('#sidebarBackdrop').classList.add('open');
+}
+function closeSidebar(){
+  $('#sidebar').classList.remove('open');
+  $('#sidebarBackdrop').classList.remove('open');
+}
+function showView(view){
+  const meta = VIEW_META[view] || VIEW_META.overview;
+  $$('.nav-item').forEach(n => n.classList.toggle('active', n.dataset.view === view));
+  $$('.mtab').forEach(t => t.classList.toggle('active',
+    t.dataset.view === view || (t.dataset.view === 'campaigns' && (view === 'email' || view === 'comment'))));
+  $$('.view').forEach(v => v.classList.toggle('active', v.id === 'view-' + meta.view));
+  $('#pageTitle').textContent = meta.title;
+  $('#pageCrumb').textContent = meta.crumb;
+  closeSidebar();
+  if(meta.ctype){
+    campTypeFilter = meta.ctype;
+    const h = $('#campViewTitle');
+    if(h && meta.heading) h.textContent = meta.heading;
+    const p = $('#campViewSub');
+    if(p && meta.sub) p.textContent = meta.sub;
+    renderCampaigns();
+    return;
+  }
+  if(meta.view === 'overview') renderOverview();
+  else if(meta.view === 'zones') renderZones();
+  else if(meta.view === 'wallet') renderWallet();
+}
+function updateCounts(){
+  const nc = $('#navCampCount');
+  if(nc) nc.textContent = state.campaigns.length;
+  const ec = $('#navEmailCount');
+  if(ec) ec.textContent = state.campaigns.filter(c => c.campaignType === 'email').length;
+  const cc = $('#navCommentCount');
+  if(cc) cc.textContent = state.campaigns.filter(c => c.campaignType === 'comment').length;
+}
+
+/* ============================================================
+   EVENTS
+   ============================================================ */
+function bindEvents(){
+  /* theme */
+  $('#btnTheme').addEventListener('click', () => {
+    const cur = document.documentElement.getAttribute('data-theme');
+    applyTheme(cur === 'light' ? 'dark' : 'light');
+  });
+
+  /* sidebar */
+  $('#hamburger').addEventListener('click', openSidebar);
+  $('#sidebarBackdrop').addEventListener('click', closeSidebar);
+  $$('.nav-item').forEach(n => n.addEventListener('click', () => showView(n.dataset.view)));
+  $$('.mtab').forEach(t => t.addEventListener('click', () => showView(t.dataset.view)));
+
+  /* new campaign / balance */
+  $('#btnNewCampaign').addEventListener('click', () => openCampaignModal(campTypeFilter));
+  $('#btnNewCampaign2').addEventListener('click', () => openCampaignModal(campTypeFilter));
+  $('#btnAddBalance').addEventListener('click', openBalanceModal);
+  $('#btnConfirmBalance').addEventListener('click', addBalance);
+  $('#amountPresets').addEventListener('click', e => {
+    const chip = e.target.closest('.amount-chip');
+    if(!chip) return;
+    selectedAmount = Number(chip.dataset.amount);
+    $$('#amountPresets .amount-chip').forEach(c => c.classList.toggle('on', c === chip));
+    $('#fBalanceAmount').value = '';
+  });
+  $('#fBalanceAmount').addEventListener('input', () => {
+    selectedAmount = null;
+    $$('#amountPresets .amount-chip').forEach(c => c.classList.remove('on'));
+  });
+
+  /* campaign modal */
+  $$('#campModal [data-close]').forEach(b => b.addEventListener('click', closeCampaignModal));
+  $('#btnSaveCampaign').addEventListener('click', saveCampaign);
+  $('#ctypeRow').addEventListener('click', e => {
+    const b = e.target.closest('.ctype-btn');
+    if(b) setCampaignType(b.dataset.ctype);
+  });
+  $('#networkRow').addEventListener('click', e => {
+    const chip = e.target.closest('.chip[data-network]');
+    if(!chip) return;
+    currentNetwork = chip.dataset.network;
+    $$('#networkRow .chip').forEach(c => c.classList.toggle('on', c.dataset.network === currentNetwork));
+    updateCommentPricing();
+  });
+  $('#topicRow').addEventListener('click', e => {
+    const chip = e.target.closest('.chip[data-topic]');
+    if(!chip) return;
+    currentTopic = chip.dataset.topic;
+    $$('#topicRow .chip').forEach(c => c.classList.toggle('on', c.dataset.topic === currentTopic));
+    updateTopicHint();
+  });
+  $('#bidRow').addEventListener('click', e => {
+    const b = e.target.closest('.bid-btn');
+    if(b) setBidModel(b.dataset.bid);
+  });
+  $('#offerModeRow').addEventListener('click', e => {
+    const b = e.target.closest('.offer-mode-btn');
+    if(b) setOfferMode(b.dataset.offerMode);
+  });
+  $('#offerList').addEventListener('click', e => {
+    const row = e.target.closest('.offer-row[data-offer-id]');
+    if(!row) return;
+    selectedOffer = row.dataset.offerId;
+    lastInhouseOffer = selectedOffer;
+    renderOfferList();
+  });
+  $('#fFormat').addEventListener('change', () => {
+    applyBidDefaults($('#fFormat').value);
+    renderNetworkOptions();
+  });
+  $('#fBudget').addEventListener('input', () => { updateBudgetHint(); updateCommentPricing(); });
+  $$('.chip[data-device]').forEach(ch => ch.addEventListener('click', () => ch.classList.toggle('on')));
+  $('#fAutoOptimize').addEventListener('click', () => setAutoOptimize(!autoOptimize));
+
+  /* country picker */
+  $('#countryBtn').addEventListener('click', () => {
+    if($('#countryPanel').classList.contains('open')) closeCountryPanel();
+    else openCountryPanel();
+  });
+  $('#countrySearch').addEventListener('input', e => renderCountryList(e.target.value));
+  $('#countryList').addEventListener('change', onCountryChange);
+  $('#countryAll').addEventListener('click', () => {
+    const visible = $$('#countryList input[data-country]').map(cb => cb.dataset.country);
+    if(visible.includes(WORLDWIDE)) selectedCountries = new Set([WORLDWIDE]);
+    else visible.forEach(c => selectedCountries.add(c));
+    renderCountryList($('#countrySearch').value);
+    updateCountryLabel();
+  });
+  $('#countryClear').addEventListener('click', () => {
+    selectedCountries = new Set();
+    renderCountryList($('#countrySearch').value);
+    updateCountryLabel();
+  });
+  $('#countryClose').addEventListener('click', closeCountryPanel);
+
+  /* close country panel when the modal itself scrolls (not the country list) */
+  const campModalEl = $('#campModal .modal');
+  if(campModalEl){
+    campModalEl.addEventListener('scroll', e => {
+      if(e.target === e.currentTarget) closeCountryPanel();
+    }, true);
+  }
+
+  /* campaign table actions */
+  const onCampAction = e => {
+    const btn = e.target.closest('button[data-act]');
+    if(!btn) return;
+    if(btn.dataset.act === 'delete') deleteCampaign(btn.dataset.id);
+    else if(btn.dataset.act === 'toggle') toggleCampaign(btn.dataset.id);
+    else if(btn.dataset.act === 'optimize') toggleOptimize(btn.dataset.id);
+    else if(btn.dataset.act === 'zones') openZoneBreakdown(btn.dataset.id);
+  };
+  $('#campTable').addEventListener('click', onCampAction);
+  $('#campCards').addEventListener('click', onCampAction);
+
+
+
+  /* campaign filters */
+  $('#campFilters').addEventListener('click', e => {
+    const chip = e.target.closest('[data-filter]');
+    if(!chip) return;
+    campFilter = chip.dataset.filter;
+    $$('#campFilters .chip').forEach(c => c.classList.toggle('on', c === chip));
+    renderCampaigns();
+  });
+  $('#campSearch').addEventListener('input', e => {
+    campSearch = e.target.value.trim().toLowerCase();
+    renderCampaigns();
+  });
+
+  /* campaign modal tabs */
+  $('#campTabs').addEventListener('click', e => {
+    const b = e.target.closest('.tab');
+    if(b) setCampTab(b.dataset.tab);
+  });
+
+  /* targeting chips */
+  $$('.chip[data-os], .chip[data-browser], .chip[data-day]').forEach(ch =>
+    ch.addEventListener('click', () => ch.classList.toggle('on')));
+  $$('.chip[data-conn]').forEach(ch => ch.addEventListener('click', () => {
+    const wasOn = ch.classList.contains('on');
+    $$('.chip[data-conn]').forEach(x => x.classList.remove('on'));
+    if(!wasOn) ch.classList.add('on');
+  }));
+
+  /* zones */
+  $('#zonePickList').addEventListener('click', onZonePickClick);
+  $('#zoneSearch').addEventListener('input', e => renderZonePickList(e.target.value));
+  $('#btnAddZones').addEventListener('click', () => {
+    state.zones.push(...generateZones(5));
+    saveState();
+    renderZones();
+    toast('5 zones added to inventory');
+  });
+
+  /* reports / wallet */
+  $('#btnWalletAdd').addEventListener('click', openBalanceModal);
+
+  /* notifications */
+  $('#btnBell').addEventListener('click', e => {
+    e.stopPropagation();
+    const menu = $('#bellMenu');
+    menu.classList.toggle('open');
+    $('#btnBell').setAttribute('aria-expanded', menu.classList.contains('open') ? 'true' : 'false');
+  });
+
+  /* modal overlays */
+  ['campModal','balanceModal','zbModal'].forEach(id => {
+    const ov = document.getElementById(id);
+    ov.addEventListener('mousedown', e => { if(e.target === ov) ov.classList.remove('open'); });
+  });
+  $$('#balanceModal [data-close-balance]').forEach(b => b.addEventListener('click', closeBalanceModal));
+  $$('#zbModal [data-close-zb]').forEach(b => b.addEventListener('click', () => $('#zbModal').classList.remove('open')));
+
+  /* click outside the country picker / bell */
+  document.addEventListener('click', e => {
+    if($('#countryPanel').classList.contains('open') && !e.target.closest('#countryPicker')) closeCountryPanel();
+    if(!e.target.closest('#bellWrap')) $('#bellMenu').classList.remove('open');
+  });
+
+  /* keyboard */
+  document.addEventListener('keydown', e => {
+    if(e.key !== 'Escape') return;
+    closeCountryPanel();
+    $('#bellMenu').classList.remove('open');
+    ['campModal','balanceModal','zbModal'].forEach(id => {
+      const el = document.getElementById(id);
+      if(el) el.classList.remove('open');
+    });
+  });
+
+  /* keep the fixed picker panel honest */
+  window.addEventListener('resize', () => {
+    if($('#countryPanel').classList.contains('open')) closeCountryPanel();
+  });
+}
+
+/* ============================================================
+   INIT
+   ============================================================ */
+function init(){
+  initTheme();
+  state = loadState();
+  saveState();
+  updateBalanceDisplay();
+  initIdentity();
+  bindEvents();
+  setOfferMode('inhouse');
+  setCampaignType('ad', 'native');
+  setBidModel('cpm');
+  resetDevices();
+  resetCountryPicker();
+  updateBudgetHint();
+  renderOverview();
+  renderCampaigns();
+  updateCounts();
+  startSim();
+}
+init();
+
+})();
+</script>
+</body>
+</html>
