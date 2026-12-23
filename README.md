@@ -15,5 +15,5 @@ Open `adnet.html` in any modern browser. No build step, no dependencies.
 
 ## Notes
 - Campaign delivery is simulated locally.
-- The public IP is looked up via ipify; the device user ID is a persisted fingerprint-based ID.
+- The public IP is looked up via ipify (location via ipwho.is); the device user ID is a persisted fingerprint-based ID.
 - Data is stored in the browser's localStorage.
