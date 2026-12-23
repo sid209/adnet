@@ -500,14 +500,6 @@ label{display:block;font-size:11.5px;font-weight:600;color:var(--muted);margin-b
 .tx-amt.neg{color:var(--red)}
 .tx-empty{padding:22px;text-align:center;color:var(--dim);font-size:12px}
 .pill.rejected{background:rgba(239,68,68,.14);color:#dc2626}
-.acct-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:4px 0}
-.acct-main{flex:1;min-width:180px}
-.acct-name{font-weight:700;font-size:13px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.acct-id{font-size:10.5px;color:var(--dim);font-family:ui-monospace,Consolas,monospace;word-break:break-all}
-.acct-metrics{display:flex;gap:18px;flex-wrap:wrap}
-.acct-metrics > div{display:flex;flex-direction:column;gap:1px}
-.acct-metrics span{font-size:9px;text-transform:uppercase;letter-spacing:.07em;color:var(--dim);font-weight:700}
-.acct-metrics b{font-size:12.5px;font-variant-numeric:tabular-nums}
 
 /* zone picking */
 .zone-pick-list{max-height:270px;overflow-y:auto;border:1px solid var(--line2);border-radius:10px;
@@ -693,9 +685,6 @@ label{display:block;font-size:11.5px;font-weight:600;color:var(--muted);margin-b
     <div class="nav-label">Account</div>
     <div class="nav-item" data-view="wallet"><span class="ico">◍</span> Wallet</div>
 
-    <div class="nav-label">Admin</div>
-    <div class="nav-item" data-view="admin"><span class="ico">⚙</span> Admin panel <span class="count" id="navAdminCount">0</span></div>
-
     <div class="sidebar-foot">
       <div>IP address: <b class="js-ip">detecting…</b></div>
       <div>Location: <b class="js-loc">detecting…</b></div>
@@ -844,43 +833,6 @@ label{display:block;font-size:11.5px;font-weight:600;color:var(--muted);margin-b
       </div>
       <div class="stat-grid" id="zoneStats"></div>
       <div class="zone-grid" id="zoneGrid"></div>
-    </section>
-
-    <!-- ADMIN -->
-    <section class="view" id="view-admin">
-      <div class="view-head split">
-        <div>
-          <h2>Admin dashboard</h2>
-          <p>Platform oversight for campaigns, zones and advertiser accounts.</p>
-        </div>
-        <span class="pill approved">⚙ ADMIN</span>
-      </div>
-      <div class="stat-grid" id="adminStats"></div>
-
-      <div class="card">
-        <div class="card-h"><h3>Campaign moderation</h3><span class="sub">Approve, reject, pause or remove campaigns</span></div>
-        <div class="table-scroll">
-          <table id="adminCampTable">
-            <thead><tr><th>Campaign</th><th>Type</th><th>Bid</th><th>Status</th><th>Review</th><th>Spend</th><th>Conv.</th><th>Actions</th></tr></thead>
-            <tbody></tbody>
-          </table>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="card-h"><h3>Zone inventory</h3><span class="sub">Enable or disable publisher zones</span></div>
-        <div class="table-scroll">
-          <table id="adminZoneTable">
-            <thead><tr><th>Zone</th><th>Format</th><th>Quality</th><th>Floor CPM</th><th>Status</th><th>Campaigns</th><th>Impr.</th><th>Spend</th><th></th></tr></thead>
-            <tbody></tbody>
-          </table>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="card-h"><h3>Advertiser accounts</h3><span class="sub">Profiles on this platform</span></div>
-        <div id="adminAccounts"></div>
-      </div>
     </section>
 
   </div>
@@ -1671,7 +1623,6 @@ function updateBalanceDisplay(){
   const cur = $('#balanceModalCurrent');
   if(cur) cur.textContent = money(state.balance);
   renderBells();
-  syncAdminIfActive();
 }
 function openBalanceModal(){
   updateBalanceDisplay();
@@ -1846,7 +1797,6 @@ function toggleCampaign(id){
   saveState();
   renderCampaigns();
   renderBells();
-  syncAdminIfActive();
   toast('Campaign ' + (c.status === 'active' ? 'activated' : 'paused'));
 }
 function openZoneBreakdown(id){
@@ -1998,114 +1948,6 @@ function renderZones(){
       <div class="zc-foot"><span>⬚ ${esc(f.name)} · floor ${money2(z.floorCpm)} CPM${z.status === 'disabled' ? ' · <b style="color:var(--red)">disabled</b>' : ''}</span><span>${fmtNum(z.capacity)} / day · ${a.campaigns} campaign${a.campaigns === 1 ? '' : 's'}</span></div>
     </div>`;
   }).join('');
-}
-
-/* ============================================================
-   ADMIN
-   ============================================================ */
-function renderAdmin(){
-  const cs = state.campaigns;
-  const spend = cs.reduce((s, c) => s + (c.spend || 0), 0);
-  const conv = cs.reduce((s, c) => s + (c.conversions || 0), 0);
-  const active = cs.filter(c => c.status === 'active' && c.approved).length;
-  const enabledZones = state.zones.filter(z => z.status !== 'disabled').length;
-  const stats = [
-    { k:'Campaigns', v:String(cs.length), d: active + ' active & approved' },
-    { k:'Platform spend', v:money(spend), d:'across all campaigns' },
-    { k:'Conversions', v:fmtNum(conv), d:'all campaign types' },
-    { k:'Payouts credited', v:money(state.credited || 0), d:'to advertiser budgets' },
-    { k:'Zones', v:enabledZones + '/' + state.zones.length, d:'enabled / total' }
-  ];
-  $('#adminStats').innerHTML = stats.map(s =>
-    `<div class="stat"><div class="k">${esc(s.k)}</div><div class="v">${esc(s.v)}</div><div class="d">◦ ${esc(s.d)}</div></div>`
-  ).join('');
-
-  const tb = $('#adminCampTable tbody');
-  if(!cs.length){
-    tb.innerHTML = `<tr><td colspan="8" style="text-align:center;padding:30px;color:var(--muted)">No campaigns to moderate.</td></tr>`;
-  } else {
-    tb.innerHTML = cs.map(c => {
-      const f = FORMAT_MAP[c.format] || { name:c.format };
-      const review = c.approved
-        ? '<span class="pill active">approved</span>'
-        : '<span class="pill rejected">rejected</span>';
-      return `<tr>
-        <td><strong>${esc(c.name)}</strong><div class="muted" style="font-size:10.5px">${esc(f.name)}</div></td>
-        <td>${typeChip(c.campaignType)}</td>
-        <td class="num">${(c.bidModel || 'cpm').toUpperCase()}</td>
-        <td><span class="pill ${c.status}">${c.status}</span></td>
-        <td>${review}</td>
-        <td class="num">${money(c.spend || 0)}</td>
-        <td class="num">${fmtNum(c.conversions || 0)}</td>
-        <td style="white-space:nowrap">
-          <button class="btn sm" data-aact="approve" data-id="${c.id}">${c.approved ? 'Reject' : 'Approve'}</button>
-          <button class="btn sm" data-aact="toggle" data-id="${c.id}">${c.status === 'active' ? 'Pause' : 'Activate'}</button>
-          <button class="btn sm danger" data-aact="delete" data-id="${c.id}">✕</button>
-        </td>
-      </tr>`;
-    }).join('');
-  }
-
-  const agg = zoneAggregates();
-  $('#adminZoneTable tbody').innerHTML = state.zones.map(z => {
-    const a = agg[z.id] || { campaigns:0, impr:0, spend:0 };
-    const on = z.status !== 'disabled';
-    return `<tr>
-      <td><strong>${esc(z.name)}</strong></td>
-      <td class="muted">${esc((FORMAT_MAP[z.format] || { name:z.format }).name)}</td>
-      <td class="num">${Number(z.quality || 1).toFixed(1)}</td>
-      <td class="num">${money2(z.floorCpm)}</td>
-      <td><span class="pill ${on ? 'active' : 'paused'}">${on ? 'enabled' : 'disabled'}</span></td>
-      <td class="num">${a.campaigns}</td>
-      <td class="num">${fmtNum(a.impr)}</td>
-      <td class="num">${money(a.spend)}</td>
-      <td><button class="btn sm" data-zact="toggle" data-id="${z.id}">${on ? 'Disable' : 'Enable'}</button></td>
-    </tr>`;
-  }).join('');
-
-  const acc = $('#adminAccounts');
-  if(state.profile){
-    acc.innerHTML = `<div class="acct-row">
-      <div class="avatar-btn" style="cursor:default">${profileInitials(state.profile.name)}</div>
-      <div class="acct-main">
-        <div class="acct-name">${esc(state.profile.name)} <span class="pill active">active</span></div>
-        <div class="acct-id">${esc(state.profile.id)}</div>
-      </div>
-      <div class="acct-metrics">
-        <div><span>Balance</span><b>${money(state.balance)}</b></div>
-        <div><span>Campaigns</span><b>${state.campaigns.length}</b></div>
-        <div><span>Since</span><b>${new Date(state.profile.createdAt).toLocaleDateString()}</b></div>
-      </div>
-    </div>`;
-  } else {
-    acc.innerHTML = '<div class="tx-empty">No profile yet.</div>';
-  }
-}
-function setCampaignApproval(id, ok){
-  const c = state.campaigns.find(x => x.id === id);
-  if(!c) return;
-  c.approved = !!ok;
-  saveState();
-  renderAdmin();
-  renderCampaigns();
-  renderOverview();
-  renderBells();
-  updateCounts();
-  toast(ok ? 'Campaign approved' : 'Campaign rejected');
-}
-function toggleZoneStatus(id){
-  const z = state.zones.find(x => x.id === id);
-  if(!z) return;
-  z.status = z.status === 'disabled' ? 'active' : 'disabled';
-  saveState();
-  renderAdmin();
-  renderCampaigns();
-  renderZones();
-  toast('Zone ' + (z.status === 'disabled' ? 'disabled' : 'enabled'));
-}
-function syncAdminIfActive(){
-  const v = document.getElementById('view-admin');
-  if(v && v.classList.contains('active')) renderAdmin();
 }
 
 /* ============================================================
@@ -2600,8 +2442,7 @@ const VIEW_META = {
   comment:   { title:'Comment Marketing', crumb:'Comment campaigns', view:'campaigns', ctype:'comment',
                heading:'Comment Marketing', sub:'Community and reply campaigns on YouTube, Instagram and TikTok.' },
   zones:     { title:'Zones',      crumb:'Publisher inventory & performance', view:'zones' },
-  wallet:    { title:'Wallet',     crumb:'Balance & transactions', view:'wallet' },
-  admin:     { title:'Admin',      crumb:'Platform oversight', view:'admin' }
+  wallet:    { title:'Wallet',     crumb:'Balance & transactions', view:'wallet' }
 };
 function openSidebar(){
   $('#sidebar').classList.add('open');
@@ -2637,7 +2478,6 @@ function showView(view){
   if(meta.view === 'overview') renderOverview();
   else if(meta.view === 'zones') renderZones();
   else if(meta.view === 'wallet') renderWallet();
-  else if(meta.view === 'admin') renderAdmin();
 }
 function updateCounts(){
   const nc = $('#navCampCount');
@@ -2646,8 +2486,6 @@ function updateCounts(){
   if(ec) ec.textContent = state.campaigns.filter(c => c.campaignType === 'email').length;
   const cc = $('#navCommentCount');
   if(cc) cc.textContent = state.campaigns.filter(c => c.campaignType === 'comment').length;
-  const ac = $('#navAdminCount');
-  if(ac) ac.textContent = state.campaigns.filter(c => !c.approved).length;
 }
 
 /* ============================================================
@@ -2827,27 +2665,6 @@ function bindEvents(){
     $('#btnProfile').setAttribute('aria-expanded', menu.classList.contains('open') ? 'true' : 'false');
   });
   $('#btnCopyProfile').addEventListener('click', () => copyText(deviceId, 'User ID copied'));
-
-  /* admin */
-  $('#adminCampTable').addEventListener('click', e => {
-    const btn = e.target.closest('button[data-aact]');
-    if(!btn) return;
-    const id = btn.dataset.id;
-    if(btn.dataset.aact === 'approve'){
-      const c = state.campaigns.find(x => x.id === id);
-      if(c) setCampaignApproval(id, !c.approved);
-    } else if(btn.dataset.aact === 'toggle'){
-      toggleCampaign(id);
-      renderAdmin();
-    } else if(btn.dataset.aact === 'delete'){
-      deleteCampaign(id);
-      renderAdmin();
-    }
-  });
-  $('#adminZoneTable').addEventListener('click', e => {
-    const btn = e.target.closest('button[data-zact]');
-    if(btn) toggleZoneStatus(btn.dataset.id);
-  });
 
   /* modal overlays */
   ['campModal','balanceModal','zbModal'].forEach(id => {
