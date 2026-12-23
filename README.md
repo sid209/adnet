@@ -8,7 +8,7 @@ A single-file, Propeller Ads-inspired advertiser console for running Ad Campaign
 - In-house offers and custom offers with auto-prelander
 - Zone inventory with per-campaign delivery breakdowns
 - Wallet, transaction ledger and conversion-payout crediting
-- Light / dark theme, mobile app-style layout and an old-school retro skin
+- Light / dark theme and a mobile app-style layout
 
 ## Run
 Open `adnet.html` in any modern browser. No build step, no dependencies.
