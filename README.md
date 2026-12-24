@@ -1,20 +1,32 @@
 # AdNet — Ads Manager
 
-A single-file, Propeller Ads-inspired advertiser console for running Ad Campaigns, Email Marketing and Comment Marketing.
+A modern advertiser console and standalone admin console with cross-device account sync.
 
-## Features
-- Dashboard plus separate Campaigns, Email Marketing and Comment Marketing views
-- Campaign wizard with CPM / CPC bidding, budgets, targeting and zone allow/block lists
-- In-house offers and custom offers with auto-prelander
-- Zone inventory with per-campaign delivery breakdowns
-- Wallet, transaction ledger and conversion-payout crediting
-- Separate admin console (`admin.html`) for campaign moderation, zone controls and account oversight
-- Light / dark theme and a mobile app-style layout
+## Run locally
 
-## Run
-Open `adnet.html` for the advertiser console, or `admin.html` for the admin console. Both share the same browser storage. No build step, no dependencies.
+```sh
+npm start
+```
 
-## Notes
-- Campaign delivery is simulated locally.
-- The public IP is looked up via ipify (location via ipwho.is); the device user ID is a persisted fingerprint-based ID.
-- Data is stored in the browser's localStorage.
+Open:
+- Advertiser dashboard: http://localhost:8080/adnet.html
+- Admin dashboard: http://localhost:8080/admin.html
+
+## Cross-device architecture
+
+The Node server persists accounts and platform state in `data/platform.json`:
+- `POST /api/accounts/upsert` — register or update a device account
+- `GET /api/accounts` — list all registered accounts
+- `POST /api/state` — store shared platform state
+- `GET /api/state` — retrieve shared platform state
+
+The advertiser dashboard registers its unique device ID on load. The admin dashboard polls the account/state APIs every 15 seconds and shows all registered devices.
+
+## Tests
+
+```sh
+npm test
+npm run test:admin
+```
+
+`test-cross-device.js` opens iPhone, Android and Desktop browser contexts and verifies unique IDs, server registration and repeat-open stability.

@@ -1,0 +1,19 @@
+{
+  "name": "adnet-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "AdNet static app with cross-device account/state sync",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js",
+    "test": "node test-cross-device.js",
+    "test:admin": "node test-admin-balance.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "devDependencies": {
+    "playwright": "^1.66.1"
+  }
+}

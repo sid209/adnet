@@ -1224,12 +1224,13 @@ let deviceId = '';
    or place an <meta name="adnet-account-api" content="https://…"> tag.
    It defaults to browser-only storage and does not break GitHub Pages. */
 async function syncAccountToServer(record){
-  let endpoint = window.ADNET_ACCOUNT_API || '';
-  if(!endpoint){
+  let endpoint = window.ADNET_ACCOUNT_API || '/api/accounts/upsert';
+  if(endpoint === '/api/accounts/upsert'){
     const meta = document.querySelector('meta[name="adnet-account-api"]');
-    if(meta) endpoint = meta.content.trim();
+    if(meta && meta.content.trim()) endpoint = meta.content.trim();
+  } else if(!endpoint){
+    endpoint = '/api/accounts/upsert';
   }
-  if(!endpoint) return false;
   try{
     const res = await fetch(endpoint, {
       method:'POST', headers:{'Content-Type':'application/json'},
@@ -2799,6 +2800,10 @@ function init(){
   state = loadState();
   saveState();
   updateBalanceDisplay();
+  initIdentity();
+  pullPlatformState();
+  setInterval(pullPlatformState, 15000);
+
   function retryAccountQueue(){
     const endpoint = window.ADNET_ACCOUNT_API || '';
     if(!endpoint) return;
@@ -2813,6 +2818,30 @@ function init(){
   }
   retryAccountQueue();
   setInterval(retryAccountQueue, 30000);
+
+  /* Shared platform state sync (works with the Node server) */
+  async function pushPlatformState(){
+    try{
+      await fetch('/api/state', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({ state })
+      });
+    }catch(e){ }
+  }
+  setInterval(pushPlatformState, 15000);
+  window.addEventListener('beforeunload', pushPlatformState);
+
+  async function pullPlatformState(){
+    try{
+      const r = await fetch('/api/state', { headers:{Accept:'application/json'} });
+      if(!r.ok) return;
+      const body = await r.json();
+      if(body.state){
+        const localUpdated = localStorage.getItem('adnet.lastServerPush') || '';
+        if(!localUpdated) state = Object.assign(state, body.state);
+      }
+    }catch(e){ }
+  }
   bindEvents();
   setOfferMode('inhouse');
   setCampaignType('ad', 'native');

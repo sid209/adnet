@@ -340,13 +340,12 @@ function renderZones(){
     : '<tr><td colspan="9" class="empty">No zones yet - open the advertiser site once to generate inventory.</td></tr>';
 }
 
-let SERVER_ACCOUNTS_API = window.ADNET_ACCOUNTS_API || '';
+let SERVER_ACCOUNTS_API = window.ADNET_ACCOUNTS_API || '/api/accounts';
 function loadServerAccounts(){
-  if(!SERVER_ACCOUNTS_API){
+  if(SERVER_ACCOUNTS_API === '/api/accounts'){
     const meta = document.querySelector('meta[name="adnet-accounts-api"]');
-    if(meta) SERVER_ACCOUNTS_API = meta.content.trim();
+    if(meta && meta.content.trim()) SERVER_ACCOUNTS_API = meta.content.trim();
   }
-  if(!SERVER_ACCOUNTS_API) return Promise.resolve(null);
   return fetch(SERVER_ACCOUNTS_API, { headers:{Accept:'application/json'} })
     .then(r => r.ok ? r.json() : null)
     .catch(() => null);
