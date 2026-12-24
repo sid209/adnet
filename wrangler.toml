@@ -1,0 +1,8 @@
+name = "adnet-api"
+main = "worker.js"
+compatibility_date = "2026-12-24"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "adnet"
+database_id = "a4055cb3-2666-45d7-9b71-3f417f8e9df5"

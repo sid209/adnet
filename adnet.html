@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
 <title>AdNet — Multi-Format Ad Network</title>
+<script src="cloudflare.js"></script>
 <style>
 /* ============================================================
    TOKENS — LIGHT (default) & DARK
@@ -2822,7 +2823,7 @@ function init(){
   /* Shared platform state sync (works with the Node server) */
   async function pushPlatformState(){
     try{
-      await fetch('/api/state', {
+      await fetch(window.ADNET_STATE_API || 'https://adnet-api.dotcircles-proxy.workers.dev/api/state', {
         method:'POST', headers:{'Content-Type':'application/json'},
         body:JSON.stringify({ state })
       });
@@ -2833,7 +2834,7 @@ function init(){
 
   async function pullPlatformState(){
     try{
-      const r = await fetch('/api/state', { headers:{Accept:'application/json'} });
+      const r = await fetch(window.ADNET_STATE_API || 'https://adnet-api.dotcircles-proxy.workers.dev/api/state', { headers:{Accept:'application/json'} });
       if(!r.ok) return;
       const body = await r.json();
       if(body.state){

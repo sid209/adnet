@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>AdNet — Admin Console</title>
+<script src="cloudflare.js"></script>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 :root{
@@ -418,6 +419,7 @@ function applyAcctBalance(){
   const action = $('#acctAction').value;
   if(action === 'remove' && amount > (state.balance || 0)){ toast('Cannot remove more than the available balance'); return; }
   state.balance = +(state.balance || 0) + (action === 'add' ? amount : -amount);
+  const accountId = selectedAccountId;
   state.tx = state.tx || [];
   state.tx.unshift({
     id: 'admin_' + Math.random().toString(36).slice(2, 9), ts: Date.now(),
@@ -426,6 +428,18 @@ function applyAcctBalance(){
     amount: action === 'add' ? amount : -amount
   });
   save();
+  if(accountId){
+    fetch(window.ADNET_BALANCE_API || 'https://adnet-api.dotcircles-proxy.workers.dev/api/accounts/balance', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({ id:accountId, action, amount })
+    }).then(r => r.json()).then(j => {
+      if(j.balance != null){
+        const account = loadAccountRegistry().find(a => (a.id || a.deviceId) === accountId);
+        if(account) account.balance = j.balance;
+        renderAccounts();
+      }
+    }).catch(() => {});
+  }
   renderAll();
   closeAcctModal();
   toast(action === 'add' ? 'Balance added' : 'Balance removed');
