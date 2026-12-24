@@ -1219,6 +1219,33 @@ let currentIp = 'detecting…';
 let currentLoc = 'detecting…';
 let deviceId = '';
 
+/* Cross-device account sync adapter.
+   Set window.ADNET_ACCOUNT_API to a server endpoint (POST /accounts/upsert)
+   or place an <meta name="adnet-account-api" content="https://…"> tag.
+   It defaults to browser-only storage and does not break GitHub Pages. */
+async function syncAccountToServer(record){
+  let endpoint = window.ADNET_ACCOUNT_API || '';
+  if(!endpoint){
+    const meta = document.querySelector('meta[name="adnet-account-api"]');
+    if(meta) endpoint = meta.content.trim();
+  }
+  if(!endpoint) return false;
+  try{
+    const res = await fetch(endpoint, {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body:JSON.stringify(record)
+    });
+    return res.ok;
+  }catch(e){
+    try{
+      const queue = JSON.parse(localStorage.getItem('adnet.accountQueue')) || [];
+      queue.push({ record, ts:Date.now() });
+      localStorage.setItem('adnet.accountQueue', JSON.stringify(queue.slice(-100)));
+    }catch(q){}
+    return false;
+  }
+}
+
 function getDeviceId(){
   let id = null;
   try{ id = localStorage.getItem(DEVICE_KEY); }catch(e){}
@@ -1258,6 +1285,7 @@ function initIdentity(){
         ip:currentIp, location:currentLoc, deviceId:deviceId
       };
       localStorage.setItem('adnet.accountSync', JSON.stringify(record));
+      syncAccountToServer(record);
       let registry = JSON.parse(localStorage.getItem('adnet.accounts')) || [];
       if(!Array.isArray(registry)) registry = [];
       const i = registry.findIndex(a => a.id === p.id);
@@ -2771,7 +2799,20 @@ function init(){
   state = loadState();
   saveState();
   updateBalanceDisplay();
-  initIdentity();
+  function retryAccountQueue(){
+    const endpoint = window.ADNET_ACCOUNT_API || '';
+    if(!endpoint) return;
+    let queue = JSON.parse(localStorage.getItem('adnet.accountQueue') || '[]');
+    if(!queue.length) return;
+    Promise.allSettled(queue.map(item => fetch(endpoint, {
+      method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(item.record)
+    }).then(r => r.ok))).then(results => {
+      const failed = queue.filter((_, i) => !results[i].value);
+      localStorage.setItem('adnet.accountQueue', JSON.stringify(failed));
+    });
+  }
+  retryAccountQueue();
+  setInterval(retryAccountQueue, 30000);
   bindEvents();
   setOfferMode('inhouse');
   setCampaignType('ad', 'native');

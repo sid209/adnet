@@ -340,6 +340,17 @@ function renderZones(){
     : '<tr><td colspan="9" class="empty">No zones yet - open the advertiser site once to generate inventory.</td></tr>';
 }
 
+let SERVER_ACCOUNTS_API = window.ADNET_ACCOUNTS_API || '';
+function loadServerAccounts(){
+  if(!SERVER_ACCOUNTS_API){
+    const meta = document.querySelector('meta[name="adnet-accounts-api"]');
+    if(meta) SERVER_ACCOUNTS_API = meta.content.trim();
+  }
+  if(!SERVER_ACCOUNTS_API) return Promise.resolve(null);
+  return fetch(SERVER_ACCOUNTS_API, { headers:{Accept:'application/json'} })
+    .then(r => r.ok ? r.json() : null)
+    .catch(() => null);
+}
 function loadAccountRegistry(){
   let accounts = [];
   try{ accounts = JSON.parse(localStorage.getItem('adnet.accounts')) || []; }catch(e){ accounts = []; }
@@ -491,8 +502,29 @@ window.addEventListener('storage', e => {
     load(); renderAll();
   }
 });
-load();
-renderAll();
+window.addEventListener('storage', e => {
+  if(e.key === KEY || e.key === 'adnet.accounts' || e.key === 'adnet.accountSync'){
+    load(); renderAll();
+  }
+});
+loadServerAccounts().then(serverAccounts => {
+  if(serverAccounts){
+    if(serverAccounts.accounts && Array.isArray(serverAccounts.accounts)){
+      localStorage.setItem('adnet.accounts', JSON.stringify(serverAccounts.accounts));
+    } else if(Array.isArray(serverAccounts)){
+      localStorage.setItem('adnet.accounts', JSON.stringify(serverAccounts));
+    }
+    load(); renderAll();
+  }
+});
+setInterval(() => {
+  loadServerAccounts().then(serverAccounts => {
+    if(serverAccounts){
+      const arr = serverAccounts.accounts || serverAccounts;
+      if(Array.isArray(arr)){ localStorage.setItem('adnet.accounts', JSON.stringify(arr)); load(); renderAll(); }
+    }
+  });
+}, 15000);
 })();
   </script>
 </body>
