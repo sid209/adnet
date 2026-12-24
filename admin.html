@@ -340,34 +340,61 @@ function renderZones(){
     : '<tr><td colspan="9" class="empty">No zones yet - open the advertiser site once to generate inventory.</td></tr>';
 }
 
+function loadAccountRegistry(){
+  let accounts = [];
+  try{ accounts = JSON.parse(localStorage.getItem('adnet.accounts')) || []; }catch(e){ accounts = []; }
+  if(!Array.isArray(accounts)) accounts = [];
+  if(!accounts.length){
+    try{
+      const sync = JSON.parse(localStorage.getItem('adnet.accountSync')) || null;
+      if(sync && sync.id) accounts = [sync];
+    }catch(e){}
+  }
+  if(!accounts.length && state.profile){
+    accounts = [{
+      id: state.profile.id,
+      name: state.profile.name || 'Advertiser',
+      createdAt: state.profile.createdAt,
+      lastSeen: state.profile.lastSeen,
+      ip: 'detecting…', location: 'detecting…', deviceId: state.profile.id
+    }];
+  }
+  return accounts;
+}
 function renderAccounts(){
-  const p = state.profile;
+  const accounts = loadAccountRegistry();
   const card = $('#accountsCard');
-  if(!p){
-    card.innerHTML = '<div class="empty">No advertiser profile yet. Open the advertiser site once to create it.</div>';
+  if(!accounts.length){
+    card.innerHTML = '<div class="empty">No advertiser accounts yet. Open the advertiser dashboard on a new device to register it.</div>';
     return;
   }
-  const initials = String(p.name || 'Advertiser').trim().split(/\s+/).map(x => x[0]).join('').slice(0, 2).toUpperCase();
-  card.innerHTML = `<div class="acct-row">
-    <div class="avatar">${esc(initials)}</div>
-    <div class="acct-main">
-      <div class="acct-name">${esc(p.name || 'Advertiser')} <span class="pill active">active</span></div>
-      <div class="acct-id">${esc(p.id || '')}</div>
-    </div>
-    <div class="acct-metrics">
-      <div><span>Balance</span><b>${money(state.balance || 0)}</b></div>
-      <div><span>Campaigns</span><b>${state.campaigns.length}</b></div>
-      <div><span>Since</span><b>${p.createdAt ? new Date(p.createdAt).toLocaleDateString() : '—'}</b></div>
-      <div><span>Last seen</span><b>${p.lastSeen ? new Date(p.lastSeen).toLocaleString() : '—'}</b></div>
-    </div>
-    <button class="btn sm" data-acct-action="open">Add / remove balance</button>
-  </div>`;
+  card.innerHTML = accounts.map(p => {
+    const initials = String(p.name || 'Advertiser').trim().split(/\s+/).map(x => x[0]).join('').slice(0, 2).toUpperCase();
+    return `<div class="acct-row">
+      <div class="avatar">${esc(initials)}</div>
+      <div class="acct-main">
+        <div class="acct-name">${esc(p.name || 'Advertiser')} <span class="pill active">active</span></div>
+        <div class="acct-id">${esc(p.id || p.deviceId || '')}</div>
+        <div class="muted" style="font-size:10.5px;margin-top:3px">${esc(p.location || 'Location unavailable')} · ${esc(p.ip || 'IP unavailable')}</div>
+      </div>
+      <div class="acct-metrics">
+        <div><span>Balance</span><b>${money(state.balance || 0)}</b></div>
+        <div><span>Campaigns</span><b>${state.campaigns.length}</b></div>
+        <div><span>Since</span><b>${p.createdAt ? new Date(p.createdAt).toLocaleDateString() : '—'}</b></div>
+        <div><span>Last seen</span><b>${p.lastSeen ? new Date(p.lastSeen).toLocaleString() : '—'}</b></div>
+      </div>
+      <button class="btn sm" data-acct-action="open" data-account-id="${esc(p.id || p.deviceId || '')}">Add / remove balance</button>
+    </div>`;
+  }).join('');
 }
 
-function openAcctModal(){
-  const p = state.profile;
+let selectedAccountId = '';
+function openAcctModal(id){
+  const accounts = loadAccountRegistry();
+  const p = accounts.find(a => (a.id || a.deviceId) === id) || state.profile;
   if(!p) return;
-  $('#acctName').value = p.name + ' · ' + p.id;
+  selectedAccountId = p.id || p.deviceId || '';
+  $('#acctName').value = p.name + ' · ' + selectedAccountId;
   $('#acctAction').value = 'add';
   $('#acctAmount').value = '';
   $('#acctHint').textContent = 'Current balance: ' + money(state.balance || 0);
@@ -448,7 +475,8 @@ $('#adminNav').addEventListener('click', e => {
   $$('.sec').forEach(s => s.classList.toggle('on', s.id === 'sec-' + b.dataset.sec));
 });
 $('#accountsCard').addEventListener('click', e => {
-  if(e.target.closest('[data-acct-action="open"]')) openAcctModal();
+  const b = e.target.closest('[data-acct-action="open"]');
+  if(b) openAcctModal(b.dataset.accountId);
 });
 $$('[data-close-acct]').forEach(b => b.addEventListener('click', closeAcctModal));
 $('#btnApplyAcct').addEventListener('click', applyAcctBalance);
@@ -458,6 +486,11 @@ $('#acctModal').addEventListener('mousedown', e => {
   if(e.target === e.currentTarget) closeAcctModal();
 });
 
+window.addEventListener('storage', e => {
+  if(e.key === KEY || e.key === 'adnet.accounts' || e.key === 'adnet.accountSync'){
+    load(); renderAll();
+  }
+});
 load();
 renderAll();
 })();

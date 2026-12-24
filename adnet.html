@@ -1249,6 +1249,23 @@ function updateIdentityUI(){
 function initIdentity(){
   deviceId = getDeviceId();
   ensureProfile();
+
+  try{
+    const p = state.profile;
+    if(p){
+      const record = {
+        id:p.id, name:p.name || 'Advertiser', createdAt:p.createdAt, lastSeen:p.lastSeen,
+        ip:currentIp, location:currentLoc, deviceId:deviceId
+      };
+      localStorage.setItem('adnet.accountSync', JSON.stringify(record));
+      let registry = JSON.parse(localStorage.getItem('adnet.accounts')) || [];
+      if(!Array.isArray(registry)) registry = [];
+      const i = registry.findIndex(a => a.id === p.id);
+      if(i >= 0) registry[i] = Object.assign({}, registry[i], record);
+      else registry.push(record);
+      localStorage.setItem('adnet.accounts', JSON.stringify(registry));
+    }
+  }catch(e){ }
   try{
     currentIp = localStorage.getItem(IP_KEY) || 'detecting…';
     currentLoc = localStorage.getItem(LOC_KEY) || 'detecting…';
@@ -1307,7 +1324,7 @@ function ensureProfile(){
     }));
   }catch(e){}
   try{
-    localStorage.setItem('adnet.accountSync', JSON.stringify({
+    const record = {
       id: p.id,
       name: p.name || 'Advertiser',
       createdAt: p.createdAt,
@@ -1315,7 +1332,16 @@ function ensureProfile(){
       ip: currentIp,
       location: currentLoc,
       deviceId: deviceId
-    }));
+    };
+    localStorage.setItem('adnet.accountSync', JSON.stringify(record));
+
+    let registry = [];
+    try{ registry = JSON.parse(localStorage.getItem('adnet.accounts')) || []; }catch(e){ registry = []; }
+    if(!Array.isArray(registry)) registry = [];
+    const existing = registry.findIndex(a => a.id === p.id);
+    if(existing >= 0) registry[existing] = Object.assign({}, registry[existing], record);
+    else registry.push(record);
+    localStorage.setItem('adnet.accounts', JSON.stringify(registry));
   }catch(e){}
   renderProfile();
 }
