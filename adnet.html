@@ -1295,6 +1295,28 @@ function ensureProfile(){
     state.profile.lastSeen = now;
   }
   saveState();
+  try{
+    localStorage.setItem('adnet.accountSync', JSON.stringify({
+      id: p.id,
+      name: p.name || 'Advertiser',
+      createdAt: p.createdAt,
+      lastSeen: p.lastSeen,
+      ip: currentIp,
+      location: currentLoc,
+      deviceId: deviceId
+    }));
+  }catch(e){}
+  try{
+    localStorage.setItem('adnet.accountSync', JSON.stringify({
+      id: p.id,
+      name: p.name || 'Advertiser',
+      createdAt: p.createdAt,
+      lastSeen: p.lastSeen,
+      ip: currentIp,
+      location: currentLoc,
+      deviceId: deviceId
+    }));
+  }catch(e){}
   renderProfile();
 }
 function renderProfile(){
@@ -2693,7 +2715,17 @@ function bindEvents(){
     });
   });
 
-  /* keep the fixed picker panel honest */
+  /* cross-dashboard wallet sync */
+  window.addEventListener('storage', e => {
+    if(e.key !== KEY) return;
+    state = loadState();
+    updateBalanceDisplay();
+    updateBudgetHint();
+    renderOverview();
+    renderCampaigns();
+    if($('.view.active') && $('.view.active').id === 'view-wallet') renderWallet();
+    toast('Wallet updated');
+  });
   window.addEventListener('resize', () => {
     if($('#countryPanel').classList.contains('open')) closeCountryPanel();
   });

@@ -101,6 +101,18 @@ tbody tr:last-child td{border-bottom:0}
   .brand-sub{display:none}
   .stat .v{font-size:21px}
 }
+.overlay{position:fixed;inset:0;background:rgba(5,7,11,.55);backdrop-filter:blur(5px);z-index:300;display:none;align-items:center;justify-content:center;padding:22px}
+.overlay.open{display:flex}
+.modal{background:var(--panel);border:1px solid var(--line2);border-radius:14px;width:100%;max-width:420px;box-shadow:0 30px 80px rgba(0,0,0,.35)}
+.modal-head{display:flex;align-items:center;justify-content:space-between;padding:16px 18px;border-bottom:1px solid var(--line)}
+.modal-head h3{font-size:15px;font-weight:700}
+.modal-body{padding:18px}
+.modal-foot{padding:14px 18px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:flex-end}
+.x{background:none;border:0;font-size:20px;cursor:pointer;color:var(--muted)}
+.field{margin-bottom:12px}
+.field label{display:block;font-size:11.5px;font-weight:650;color:var(--muted);margin-bottom:5px}
+.field input,.field select{width:100%;padding:9px 10px;border:1px solid var(--line2);border-radius:8px;background:var(--panel);color:var(--text);font:inherit}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 </style>
 </head>
 <body>
@@ -169,6 +181,21 @@ tbody tr:last-child td{border-bottom:0}
     <div class="card" id="accountsCard"></div>
   </section>
 </main>
+
+<div class="overlay" id="acctModal">
+  <div class="modal" style="max-width:420px">
+    <div class="modal-head"><h3>Adjust advertiser balance</h3><button class="x" data-close-acct>×</button></div>
+    <div class="modal-body">
+      <div class="field"><label>Account</label><input type="text" id="acctName" readonly></div>
+      <div class="row2">
+        <div class="field"><label>Action</label><select id="acctAction"><option value="add">Add balance</option><option value="remove">Remove balance</option></select></div>
+        <div class="field"><label>Amount (USD)</label><input type="number" id="acctAmount" min="1" step="1" placeholder="100"></div>
+      </div>
+      <div class="sub" id="acctHint"></div>
+    </div>
+    <div class="modal-foot"><button class="btn ghost" data-close-acct>Cancel</button><button class="btn primary" id="btnApplyAcct">Apply</button></div>
+  </div>
+</div>
 
 <script>
 (function(){
@@ -333,7 +360,38 @@ function renderAccounts(){
       <div><span>Since</span><b>${p.createdAt ? new Date(p.createdAt).toLocaleDateString() : '—'}</b></div>
       <div><span>Last seen</span><b>${p.lastSeen ? new Date(p.lastSeen).toLocaleString() : '—'}</b></div>
     </div>
+    <button class="btn sm" data-acct-action="open">Add / remove balance</button>
   </div>`;
+}
+
+function openAcctModal(){
+  const p = state.profile;
+  if(!p) return;
+  $('#acctName').value = p.name + ' · ' + p.id;
+  $('#acctAction').value = 'add';
+  $('#acctAmount').value = '';
+  $('#acctHint').textContent = 'Current balance: ' + money(state.balance || 0);
+  $('#acctModal').classList.add('open');
+  setTimeout(() => $('#acctAmount').focus(), 60);
+}
+function closeAcctModal(){ $('#acctModal').classList.remove('open'); }
+function applyAcctBalance(){
+  const amount = Math.round(Number($('#acctAmount').value) || 0);
+  if(amount <= 0){ toast('Enter a valid amount'); return; }
+  const action = $('#acctAction').value;
+  if(action === 'remove' && amount > (state.balance || 0)){ toast('Cannot remove more than the available balance'); return; }
+  state.balance = +(state.balance || 0) + (action === 'add' ? amount : -amount);
+  state.tx = state.tx || [];
+  state.tx.unshift({
+    id: 'admin_' + Math.random().toString(36).slice(2, 9), ts: Date.now(),
+    kind: action === 'add' ? 'deposit' : 'adjustment',
+    label: action === 'add' ? 'Admin balance add' : 'Admin balance remove',
+    amount: action === 'add' ? amount : -amount
+  });
+  save();
+  renderAll();
+  closeAcctModal();
+  toast(action === 'add' ? 'Balance added' : 'Balance removed');
 }
 
 function renderAll(){
@@ -389,15 +447,20 @@ $('#adminNav').addEventListener('click', e => {
   $$('.tn').forEach(x => x.classList.toggle('on', x === b));
   $$('.sec').forEach(s => s.classList.toggle('on', s.id === 'sec-' + b.dataset.sec));
 });
+$('#accountsCard').addEventListener('click', e => {
+  if(e.target.closest('[data-acct-action="open"]')) openAcctModal();
+});
+$$('[data-close-acct]').forEach(b => b.addEventListener('click', closeAcctModal));
+$('#btnApplyAcct').addEventListener('click', applyAcctBalance);
 $('#campTable').addEventListener('click', onCampaignAction);
 $('#zoneTable').addEventListener('click', onZoneAction);
-window.addEventListener('storage', e => {
-  if(e.key === KEY){ load(); renderAll(); }
+$('#acctModal').addEventListener('mousedown', e => {
+  if(e.target === e.currentTarget) closeAcctModal();
 });
 
 load();
 renderAll();
 })();
-</script>
+  </script>
 </body>
 </html>
