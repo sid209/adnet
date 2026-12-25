@@ -187,7 +187,7 @@ tbody tr:last-child td{border-bottom:0}
   <div class="modal" style="max-width:420px">
     <div class="modal-head"><h3>Adjust advertiser balance</h3><button class="x" data-close-acct>×</button></div>
     <div class="modal-body">
-      <div class="field"><label>Account</label><input type="text" id="acctName" readonly></div>
+      <div class="field"><label>Device ID</label><input type="text" id="acctName" readonly></div>
       <div class="row2">
         <div class="field"><label>Action</label><select id="acctAction"><option value="add">Add balance</option><option value="remove">Remove balance</option></select></div>
         <div class="field"><label>Amount (USD)</label><input type="number" id="acctAmount" min="1" step="1" placeholder="100"></div>
@@ -380,19 +380,9 @@ function renderAccounts(){
     return;
   }
   card.innerHTML = accounts.map(p => {
-    const initials = String(p.name || 'Advertiser').trim().split(/\s+/).map(x => x[0]).join('').slice(0, 2).toUpperCase();
     return `<div class="acct-row">
-      <div class="avatar">${esc(initials)}</div>
       <div class="acct-main">
-        <div class="acct-name">${esc(p.name || 'Advertiser')} <span class="pill active">active</span></div>
         <div class="acct-id">${esc(p.id || p.deviceId || '')}</div>
-        <div class="muted" style="font-size:10.5px;margin-top:3px">${esc(p.location || 'Location unavailable')} · ${esc(p.ip || 'IP unavailable')}</div>
-      </div>
-      <div class="acct-metrics">
-        <div><span>Balance</span><b>${money(state.balance || 0)}</b></div>
-        <div><span>Campaigns</span><b>${state.campaigns.length}</b></div>
-        <div><span>Since</span><b>${p.createdAt ? new Date(p.createdAt).toLocaleDateString() : '—'}</b></div>
-        <div><span>Last seen</span><b>${p.lastSeen ? new Date(p.lastSeen).toLocaleString() : '—'}</b></div>
       </div>
       <button class="btn sm" data-acct-action="open" data-account-id="${esc(p.id || p.deviceId || '')}">Add / remove balance</button>
     </div>`;
@@ -405,7 +395,7 @@ function openAcctModal(id){
   const p = accounts.find(a => (a.id || a.deviceId) === id) || state.profile;
   if(!p) return;
   selectedAccountId = p.id || p.deviceId || '';
-  $('#acctName').value = p.name + ' · ' + selectedAccountId;
+  $('#acctName').value = selectedAccountId;
   $('#acctAction').value = 'add';
   $('#acctAmount').value = '';
   $('#acctHint').textContent = 'Current balance: ' + money(state.balance || 0);
