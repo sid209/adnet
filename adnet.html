@@ -2908,6 +2908,7 @@ function init(){
         if(!localUpdated){
           const incoming = Object.assign({}, body.state);
           delete incoming.balance; // account balance is authoritative from the accounts table
+          delete incoming.profile; // each device keeps its own local profile/device ID
           state = Object.assign(state, incoming);
           saveState();
           updateBalanceDisplay();
