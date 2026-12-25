@@ -15,7 +15,7 @@ export default {
 
       await env.DB.prepare(`
         INSERT INTO accounts (id, name, ip, location, device_id, created_at, last_seen, balance, updated_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, 5000, ?)
+        VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?)
         ON CONFLICT(id) DO UPDATE SET
           name=excluded.name,
           ip=excluded.ip,

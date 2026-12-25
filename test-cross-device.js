@@ -42,7 +42,7 @@ async function prepareContext(browser, opts){
     await page.waitForTimeout(1200);
     const accounts = await (await fetch(BASE + '/api/accounts')).json();
     const acct = (accounts.accounts || []).find(a => a.id === deviceId);
-    const ok = /^DEV-/.test(deviceId || '') && !!acct && acct.balance === 5000;
+    const ok = /^DEV-/.test(deviceId || '') && !!acct && acct.balance === 0;
     results.push({device:d.name, deviceId, registered:!!acct, balance:acct && acct.balance, pass:ok});
     if(!ok) failed = true;
     await context.close();

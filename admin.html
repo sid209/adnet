@@ -228,13 +228,13 @@ const CTYPE = {
 };
 
 /* ---------- data (same localStorage state as the advertiser app) ---------- */
-let state = { campaigns: [], zones: [], balance: 5000, credited: 0, profile: null };
+let state = { campaigns: [], zones: [], balance: 0, credited: 0, profile: null };
 function load(){
   let p = {};
   try{ p = JSON.parse(localStorage.getItem(KEY)) || {}; }catch(e){}
   if(!Array.isArray(p.campaigns)) p.campaigns = [];
   if(!Array.isArray(p.zones)) p.zones = [];
-  if(typeof p.balance !== 'number') p.balance = 5000;
+  if(typeof p.balance !== 'number') p.balance = 0;
   if(typeof p.credited !== 'number') p.credited = 0;
   state = p; // keep every field so a save never drops advertiser data
   return state;

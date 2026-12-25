@@ -13,7 +13,7 @@ function defaultData(){
   return {
     accounts: [],
     state: {
-      balance: 5000,
+      balance: 0,
       credited: 0,
       campaigns: [],
       tx: [],
@@ -92,7 +92,7 @@ async function handleApi(req, res, pathname){
       location: String(body.location || 'unavailable').slice(0, 160),
       createdAt: i >= 0 ? (data.accounts[i].createdAt || body.createdAt || now) : (body.createdAt || now),
       lastSeen: now,
-      balance: i >= 0 && typeof data.accounts[i].balance === 'number' ? data.accounts[i].balance : 5000,
+      balance: i >= 0 && typeof data.accounts[i].balance === 'number' ? data.accounts[i].balance : 0,
       blocked: i >= 0 && data.accounts[i].blocked ? 1 : 0
     };
     if(i >= 0) data.accounts[i] = Object.assign({}, data.accounts[i], record);
@@ -125,7 +125,7 @@ async function handleApi(req, res, pathname){
     }
     const account = data.accounts.find(a => a.id === id);
     if(!account) return json(res, 404, { error:'account not found' });
-    const balance = typeof account.balance === 'number' ? account.balance : 5000;
+    const balance = typeof account.balance === 'number' ? account.balance : 0;
     const next = action === 'add' ? balance + amount : balance - amount;
     if(next < 0) return json(res, 400, { error:'insufficient account balance' });
     account.balance = next;

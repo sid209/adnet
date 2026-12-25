@@ -112,8 +112,8 @@ async function prepareContext(browser, opts = {}){
     };
   }
 
-  const pass = !!before && before.bal === '$5,000' && !!afterRow && afterRow.bal === '$5,123'
-    && !!serverAcct && serverAcct.balance === 5123 && errors.length === 0
+  const pass = !!before && before.bal === '$0' && !!afterRow && afterRow.bal === '$123'
+    && !!serverAcct && serverAcct.balance === 123 && errors.length === 0
     && blockResult && blockResult.blockedDb === 1 && blockResult.blockedRow && blockResult.blockedRow.pill && blockResult.blockedRow.btn === 'Restore'
     && blockResult.advBanner && blockResult.restoredDb === 0 && blockResult.restoredRow && !blockResult.restoredRow.pill && blockResult.restoredRow.btn === 'Block'
     && blockResult.advBannerGone;
