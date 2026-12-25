@@ -908,14 +908,20 @@ label{display:block;font-size:11.5px;font-weight:600;color:var(--muted);margin-b
 
       <div class="row2">
         <div class="field">
-          <label>Campaign budget (USD)</label>
-          <input type="number" id="fBudget" value="500" min="0">
+          <label>Campaign budget (USD) <span class="opt">— min $30</span></label>
+          <input type="number" id="fBudget" value="500" min="30">
           <div class="balance-hint" id="budgetBalanceHint"></div>
         </div>
         <div class="field">
           <label>Daily budget (USD) <span class="opt">— optional</span></label>
           <input type="number" id="fDailyBudget" value="0" min="0" placeholder="0 = no daily cap">
         </div>
+      </div>
+
+      <div class="field">
+        <label>Revenue per conversion (USD) <span class="opt">— optional, overrides offer payout</span></label>
+        <input type="number" id="fRevPerConv" value="0" min="0" step="0.01" placeholder="0 = use offer payout">
+        <div class="balance-hint">Leave 0 to use the selected offer's payout. Enter a value to credit that amount to your wallet on each conversion.</div>
       </div>
 
       <div class="field">
@@ -1712,7 +1718,7 @@ function normalizeCampaign(c){
   const validNets = networksForFormat(format);
   const network = validNets.some(n => n.id === c.network) ? c.network : (validNets[0] ? validNets[0].id : '');
   const base = {
-    campaignType, format, conversions:0, payout:0, offer:'app_trial', topic:'',
+    campaignType, format, conversions:0, payout:0, revPerConv:0, offer:'app_trial', topic:'',
     offerUrl:'', rotatorUrls:[], prelander:false, autoOptimize:false, bidModel,
     cpm: def.cpm, cpc: def.cpc, approved:true, status:'active',
     budget:0, spend:0, impr:0, clicks:0,
@@ -1725,6 +1731,7 @@ function normalizeCampaign(c){
     if(!Array.isArray(out[k])) out[k] = [];
   });
   if(!out.zoneStats || typeof out.zoneStats !== 'object') out.zoneStats = {};
+  out.revPerConv = Math.max(0, Number(out.revPerConv) || 0);
   out.topic = out.campaignType === 'email' && EMAIL_TOPIC_MAP[out.topic] ? out.topic : '';
   return out;
 }
@@ -1765,9 +1772,10 @@ async function pushPlatformState(){
    ============================================================ */
 function creditPayout(c, convCount){
   if(!convCount || convCount <= 0) return 0;
-  const pv = offerValue(c.offer);
+  const custom = Number(c.revPerConv);
+  const pv = Number.isFinite(custom) && custom > 0 ? custom : offerValue(c.offer);
   if(pv <= 0) return 0;
-  const amt = convCount * pv;
+  const amt = +(convCount * pv).toFixed(2);
   c.payout = +((c.payout || 0) + amt).toFixed(2);
   state.credited = +((state.credited || 0) + amt).toFixed(2);
   state.balance = +(state.balance + amt).toFixed(2);
@@ -1894,8 +1902,10 @@ function renderCampaigns(){
     const topicChip = topicDef ? `<span class="bid-chip">${topicDef.icon} ${esc(topicDef.name)} list</span>` : '';
     const commentCost = (c.campaignType === 'comment' && net && net.costPerComment) ? `<span class="bid-chip">${+(net.costPerComment * 100).toFixed(2)}¢ / comment</span>` : '';
     const tCount = (c.os || []).length + (c.browsers || []).length + (c.connection && c.connection !== 'all' ? 1 : 0) + ((c.whitelist || []).length ? 1 : 0) + ((c.blacklist || []).length ? 1 : 0) + (c.freqCap > 0 ? 1 : 0);
+    const revChip = (Number(c.revPerConv) > 0) ? `<span class="bid-chip">💵 ${money2(c.revPerConv)} / conv</span>` : '';
     const bid = (c.bidModel === 'cpc' ? `<span class="bid-chip">CPC ${money2(c.cpc)}</span>`
       : `<span class="bid-chip">CPM ${money2(c.cpm)}</span>`)
+      + revChip
       + (net ? `<span class="bid-chip">${net.icon} ${esc(net.name)}</span>` : '')
       + topicChip
       + commentCost
@@ -2433,6 +2443,7 @@ function openCampaignModal(type){
   $('#fOfferUrl').value = '';
   $('#fBudget').value = '500';
   $('#fCta').value = 'Learn more';
+  $('#fRevPerConv').value = '0';
   setOfferMode('inhouse');
   currentNetwork = '';
   currentTopic = '';
@@ -2463,6 +2474,7 @@ function saveCampaign(){
   if(!name){ toast('Give your campaign a name'); return; }
   const budget = Math.max(0, Number($('#fBudget').value) || 0);
   if(budget <= 0){ toast('Set a campaign budget'); return; }
+  if(budget < 30){ toast('Minimum campaign budget is $30'); return; }
   if(budget > state.balance){ toast('Insufficient ad budget — add funds first'); openBalanceModal(); return; }
   const format = $('#fFormat').value;
   const offerUrl = $('#fOfferUrl').value.trim();
@@ -2480,6 +2492,7 @@ function saveCampaign(){
   const offerId = offerMode === 'custom' ? 'custom' : selectedOffer;
   const offerDef = OFFER_MAP[offerId];
   const dailyBudget = Math.max(0, Number($('#fDailyBudget').value) || 0);
+  const revPerConv = Math.max(0, +(Number($('#fRevPerConv').value) || 0).toFixed(2));
   const connEl = $('.chip[data-conn].on');
 
   const c = {
@@ -2493,6 +2506,7 @@ function saveCampaign(){
     headline: $('#fHeadline').value.trim() || (offerDef ? offerDef.name + ' offer' : 'New campaign'),
     body: $('#fBody').value.trim() || 'Check out this offer.',
     budget,
+    revPerConv,
     bidModel,
     cpm, cpc,
     dailyBudget,

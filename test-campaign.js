@@ -38,11 +38,23 @@ async function prepareContext(browser, opts = {}){
   await page.click('#btnConfirmBalance');
   await page.waitForTimeout(1500);
 
-  // Launch campaign with $100 budget
+  // Minimum budget $30 enforcement
   await page.click('#btnNewCampaign');
   await page.waitForSelector('#campModal.open');
+  await page.fill('#fName', 'Too Small Budget');
+  await page.fill('#fBudget', '29');
+  await page.click('#btnSaveCampaign');
+  await page.waitForTimeout(500);
+  const minCheck = await page.evaluate(() => ({
+    modalOpen: document.querySelector('#campModal').classList.contains('open'),
+    campaigns: (JSON.parse(localStorage.getItem('adnet.v12') || '{}').campaigns || []).length,
+    toast: Array.from(document.querySelectorAll('.toast')).map(t => t.textContent).join(' | ')
+  }));
+
+  // Launch campaign with $100 budget and $50 revenue per conversion
   await page.fill('#fName', 'Simulation Test');
   await page.fill('#fBudget', '100');
+  await page.fill('#fRevPerConv', '50');
   await page.click('#btnSaveCampaign');
   await page.waitForTimeout(1200);
 
@@ -53,15 +65,17 @@ async function prepareContext(browser, opts = {}){
     const cells = row ? Array.from(row.querySelectorAll('td')).map(td => td.textContent.trim()) : [];
     return {
       balance: s.balance,
+      credited: s.credited || 0,
       campaigns: (s.campaigns || []).length,
-      c: c && { id:c.id, budget:c.budget, spend:c.spend, impr:c.impr, clicks:c.clicks, status:c.status },
-      row: cells.length ? { budget:cells[3], spend:cells[4], impr:cells[5], clicks:cells[6] } : null
+      c: c && { id:c.id, budget:c.budget, spend:c.spend, impr:c.impr, clicks:c.clicks, conv:c.conversions, payout:c.payout, revPerConv:c.revPerConv, status:c.status },
+      row: cells.length ? { budget:cells[3], spend:cells[4], impr:cells[5], clicks:cells[6] } : null,
+      meta: row ? row.innerText : ''
     };
   });
 
   const launch = await readCampaign();
   const samples = [launch];
-  for(let i = 0; i < 4; i++){
+  for(let i = 0; i < 3; i++){
     await page.waitForTimeout(6000);
     samples.push(await readCampaign());
   }
@@ -77,12 +91,47 @@ async function prepareContext(browser, opts = {}){
   const acct = (server.accounts || []).find(a => a.id === deviceId);
   const walletSynced = acct && acct.balance === 900;
 
-  const pass = persisted && increasing && progressed && domShowsProgress && walletSynced && errors.length === 0;
+  // Force a conversion quickly by aging the campaign and lowering CPM, then reload.
+  await page.evaluate(() => {
+    const s = JSON.parse(localStorage.getItem('adnet.v12') || '{}');
+    const c = (s.campaigns || []).find(x => x.name === 'Simulation Test');
+    if(c){ c.createdAt = Date.now() - 3600000; c.cpm = 0.01; }
+    localStorage.setItem('adnet.v12', JSON.stringify(s));
+  });
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.waitForTimeout(7500);
+  const convState = await page.evaluate(() => {
+    const s = JSON.parse(localStorage.getItem('adnet.v12') || '{}');
+    const c = (s.campaigns || []).find(x => x.name === 'Simulation Test');
+    return {
+      balance: s.balance,
+      credited: s.credited || 0,
+      conv: c && c.conversions,
+      payout: c && c.payout,
+      revPerConv: c && c.revPerConv,
+      impr: c && c.impr
+    };
+  });
+  await page.waitForTimeout(2200);
+  const serverAfter = await (await fetch(BASE + '/api/accounts')).json();
+  const acctAfter = (serverAfter.accounts || []).find(a => a.id === deviceId);
+  const revenueCredited = convState.conv > 0 && convState.payout > 0 && convState.credited >= convState.payout - 0.01
+    && Math.abs(convState.payout - convState.conv * 50) < 0.05
+    && Math.abs(convState.balance - (900 + convState.credited)) < 0.05
+    && acctAfter && Math.abs(acctAfter.balance - convState.balance) < 0.05;
+  const minBudgetEnforced = minCheck.modalOpen && minCheck.campaigns === 0 && /Minimum campaign budget is \$30/.test(minCheck.toast);
+  const revFieldSaved = launch.c && launch.c.revPerConv === 50 && /\/ conv/.test(launch.meta);
+
+  const pass = minBudgetEnforced && revFieldSaved && persisted && increasing && progressed && domShowsProgress && walletSynced && revenueCredited && errors.length === 0;
   if(!pass) failed = true;
   console.log(JSON.stringify({
     deviceId,
+    minCheck,
+    launchRevPerConv: launch.c && launch.c.revPerConv,
     samples: samples.map(s => ({ balance:s.balance, campaigns:s.campaigns, spend:s.c && s.c.spend, impr:s.c && s.c.impr, clicks:s.c && s.c.clicks, row:s.row })),
-    checks: { persisted, increasing, progressed, domShowsProgress, walletSynced, serverBalance: acct && acct.balance },
+    convState,
+    serverBalanceAfterPayout: acctAfter && acctAfter.balance,
+    checks: { minBudgetEnforced, revFieldSaved, persisted, increasing, progressed, domShowsProgress, walletSynced, revenueCredited },
     errors,
     pass
   }, null, 2));
