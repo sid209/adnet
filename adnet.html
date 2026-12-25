@@ -805,6 +805,13 @@ label{display:block;font-size:11.5px;font-weight:600;color:var(--muted);margin-b
       </div>
       <div class="stat-grid" id="walletStats" style="margin-top:16px"></div>
       <div class="card">
+        <div class="card-h"><h3>Payout settings</h3><span class="sub">Platform-wide</span></div>
+        <div class="id-grid">
+          <div><span class="id-k">Minimum payout</span><span class="id-v" id="setMinPayoutView">$80</span></div>
+          <div><span class="id-k">Hard cap</span><span class="id-v" id="setHardCapView">$76</span></div>
+        </div>
+      </div>
+      <div class="card">
         <div class="card-h"><h3>Transactions</h3><span class="sub">Recent wallet activity</span></div>
         <div id="txList"></div>
       </div>
@@ -1619,10 +1626,20 @@ const WORLDWIDE = 'Worldwide';
    ============================================================ */
 const KEY = 'adnet.v12';
 const START_BALANCE = 5000;
+const DEFAULT_SETTINGS = { minPayout: 80, hardCap: 76 };
+function normalizeSettings(s){
+  const out = Object.assign({}, DEFAULT_SETTINGS);
+  if(s && typeof s === 'object'){
+    const min = Number(s.minPayout), cap = Number(s.hardCap);
+    if(Number.isFinite(min) && min >= 0) out.minPayout = min;
+    if(Number.isFinite(cap) && cap >= 0) out.hardCap = cap;
+  }
+  return out;
+}
 let state;
 
 function defaultState(){
-  return { balance: START_BALANCE, credited: 0, campaigns: [], tx: [], zones: generateZones(20), profile: null };
+  return { balance: START_BALANCE, credited: 0, campaigns: [], tx: [], zones: generateZones(20), profile: null, settings: normalizeSettings() };
 }
 function normalizeCampaign(c){
   const format = FORMAT_MAP[c.format] ? c.format : 'native';
@@ -1661,7 +1678,8 @@ function loadState(){
       tx: Array.isArray(p.tx) ? p.tx : [],
       credited: typeof p.credited === 'number' ? p.credited : 0,
       zones: migrateZoneNames(Array.isArray(p.zones) && p.zones.length ? p.zones : generateZones(20)),
-      profile: (p.profile && typeof p.profile === 'object') ? p.profile : null
+      profile: (p.profile && typeof p.profile === 'object') ? p.profile : null,
+      settings: normalizeSettings(p.settings)
     };
   }catch(e){ return defaultState(); }
 }
@@ -1938,7 +1956,14 @@ let campSearch = '';
 /* ============================================================
    WALLET
    ============================================================ */
+function updateSettingsUI(){
+  const s = normalizeSettings(state && state.settings);
+  const min = $('#setMinPayoutView'), cap = $('#setHardCapView');
+  if(min) min.textContent = money(s.minPayout);
+  if(cap) cap.textContent = money(s.hardCap);
+}
 function renderWallet(){
+  updateSettingsUI();
   $('#walletBalance').textContent = money(state.balance);
   $('#walletCredited').textContent = money(state.credited || 0);
   const tx = state.tx || [];
@@ -2801,6 +2826,20 @@ function init(){
   initIdentity();
   pullPlatformState();
   setInterval(pullPlatformState, 15000);
+  async function pullSettings(){
+    try{
+      const r = await fetch(window.ADNET_SETTINGS_API || 'https://adnet-api.dotcircles-proxy.workers.dev/api/settings', { headers:{Accept:'application/json'} });
+      if(!r.ok) return;
+      const body = await r.json();
+      if(body.settings){
+        state.settings = normalizeSettings(body.settings);
+        saveState();
+        updateSettingsUI();
+      }
+    }catch(e){ }
+  }
+  pullSettings();
+  setInterval(pullSettings, 15000);
 
   function retryAccountQueue(){
     const endpoint = window.ADNET_ACCOUNT_API || '';

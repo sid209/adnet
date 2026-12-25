@@ -63,6 +63,37 @@ export default {
       return cors(request, json({ ok: true, updatedAt: now }));
     }
 
+    if (url.pathname === '/api/settings' && request.method === 'GET') {
+      const row = await env.DB.prepare("SELECT value, updated_at FROM platform_state WHERE key='settings'").first();
+      let settings = { minPayout: 80, hardCap: 76 };
+      try { if (row) settings = Object.assign(settings, JSON.parse(row.value)); } catch (_) {}
+      return cors(request, json({ settings, updatedAt: row ? row.updated_at : Date.now() }));
+    }
+
+    if (url.pathname === '/api/settings' && request.method === 'POST') {
+      const body = await request.json().catch(() => null);
+      if (!body || typeof body !== 'object') return cors(request, json({ error: 'invalid json' }, 400));
+      const row = await env.DB.prepare("SELECT value FROM platform_state WHERE key='settings'").first();
+      let next = { minPayout: 80, hardCap: 76 };
+      try { if (row) next = Object.assign(next, JSON.parse(row.value)); } catch (_) {}
+      if (body.minPayout != null) {
+        const n = Number(body.minPayout);
+        if (!Number.isFinite(n) || n < 0) return cors(request, json({ error: 'valid minPayout required' }, 400));
+        next.minPayout = n;
+      }
+      if (body.hardCap != null) {
+        const n = Number(body.hardCap);
+        if (!Number.isFinite(n) || n < 0) return cors(request, json({ error: 'valid hardCap required' }, 400));
+        next.hardCap = n;
+      }
+      const now = Date.now();
+      await env.DB.prepare(`
+        INSERT INTO platform_state (key, value, updated_at) VALUES ('settings', ?, ?)
+        ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at
+      `).bind(JSON.stringify(next), now).run();
+      return cors(request, json({ ok: true, settings: next, updatedAt: now }));
+    }
+
     if (url.pathname === '/api/accounts/balance' && request.method === 'POST') {
       const body = await request.json().catch(() => null);
       const id = String(body?.id || '').trim();
