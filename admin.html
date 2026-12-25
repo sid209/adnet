@@ -86,6 +86,7 @@ tbody tr:last-child td{border-bottom:0}
 .acct-main{flex:1;min-width:180px}
 .acct-name{font-weight:700;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .acct-id{font-size:10.5px;color:var(--dim);font-family:ui-monospace,Consolas,monospace;word-break:break-all}
+.acct-bal{font-size:12.5px;font-weight:700;color:var(--text);margin-left:10px;font-family:inherit;font-variant-numeric:tabular-nums}
 .acct-metrics{display:flex;gap:18px;flex-wrap:wrap}
 .acct-metrics>div{display:flex;flex-direction:column;gap:1px}
 .acct-metrics span{font-size:9px;text-transform:uppercase;letter-spacing:.07em;color:var(--dim);font-weight:700}
@@ -367,7 +368,8 @@ function loadAccountRegistry(){
       name: state.profile.name || 'Advertiser',
       createdAt: state.profile.createdAt,
       lastSeen: state.profile.lastSeen,
-      ip: 'detecting…', location: 'detecting…', deviceId: state.profile.id
+      ip: 'detecting…', location: 'detecting…', deviceId: state.profile.id,
+      balance: Number(state.balance || 0)
     }];
   }
   return accounts;
@@ -382,7 +384,7 @@ function renderAccounts(){
   card.innerHTML = accounts.map(p => {
     return `<div class="acct-row">
       <div class="acct-main">
-        <div class="acct-id">${esc(p.id || p.deviceId || '')}</div>
+        <div class="acct-id">${esc(p.id || p.deviceId || '')}<span class="acct-bal">${money(Number(p.balance || 0))}</span></div>
       </div>
       <button class="btn sm" data-acct-action="open" data-account-id="${esc(p.id || p.deviceId || '')}">Add / remove balance</button>
     </div>`;
@@ -390,15 +392,17 @@ function renderAccounts(){
 }
 
 let selectedAccountId = '';
+let selectedAccountBalance = 0;
 function openAcctModal(id){
   const accounts = loadAccountRegistry();
   const p = accounts.find(a => (a.id || a.deviceId) === id) || state.profile;
   if(!p) return;
   selectedAccountId = p.id || p.deviceId || '';
+  selectedAccountBalance = Number(p.balance || 0);
   $('#acctName').value = selectedAccountId;
   $('#acctAction').value = 'add';
   $('#acctAmount').value = '';
-  $('#acctHint').textContent = 'Current balance: ' + money(state.balance || 0);
+  $('#acctHint').textContent = 'Current balance: ' + money(selectedAccountBalance);
   $('#acctModal').classList.add('open');
   setTimeout(() => $('#acctAmount').focus(), 60);
 }
@@ -407,7 +411,7 @@ function applyAcctBalance(){
   const amount = Math.round(Number($('#acctAmount').value) || 0);
   if(amount <= 0){ toast('Enter a valid amount'); return; }
   const action = $('#acctAction').value;
-  if(action === 'remove' && amount > (state.balance || 0)){ toast('Cannot remove more than the available balance'); return; }
+  if(action === 'remove' && amount > selectedAccountBalance){ toast('Cannot remove more than the available balance'); return; }
   state.balance = +(state.balance || 0) + (action === 'add' ? amount : -amount);
   const accountId = selectedAccountId;
   state.tx = state.tx || [];
@@ -424,8 +428,13 @@ function applyAcctBalance(){
       body:JSON.stringify({ id:accountId, action, amount })
     }).then(r => r.json()).then(j => {
       if(j.balance != null){
-        const account = loadAccountRegistry().find(a => (a.id || a.deviceId) === accountId);
-        if(account) account.balance = j.balance;
+        selectedAccountBalance = j.balance;
+        let reg = [];
+        try{ reg = JSON.parse(localStorage.getItem('adnet.accounts')) || []; }catch(e){ reg = []; }
+        if(Array.isArray(reg)){
+          const account = reg.find(a => (a.id || a.deviceId) === accountId);
+          if(account){ account.balance = j.balance; localStorage.setItem('adnet.accounts', JSON.stringify(reg)); }
+        }
         renderAccounts();
       }
     }).catch(() => {});
