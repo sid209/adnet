@@ -1276,9 +1276,11 @@ async function flushBalanceDelta(){
       }
     } else {
       pendingBalanceDelta += delta;
+      if(!balanceSyncTimer) balanceSyncTimer = setTimeout(flushBalanceDelta, 3000);
     }
   }catch(e){
     pendingBalanceDelta += delta;
+    if(!balanceSyncTimer) balanceSyncTimer = setTimeout(flushBalanceDelta, 3000);
   }
 }
 function syncBalanceDelta(action, amount){
@@ -2907,6 +2909,13 @@ function init(){
           const incoming = Object.assign({}, body.state);
           delete incoming.balance; // account balance is authoritative from the accounts table
           state = Object.assign(state, incoming);
+          saveState();
+          updateBalanceDisplay();
+          renderOverview();
+          renderCampaigns();
+          updateCounts();
+          if($('.view.active') && $('.view.active').id === 'view-wallet') renderWallet();
+          if($('.view.active') && $('.view.active').id === 'view-zones') renderZones();
         }
       }
     }catch(e){ }

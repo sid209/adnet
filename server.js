@@ -91,12 +91,32 @@ async function handleApi(req, res, pathname){
       ip: String(body.ip || 'unavailable').slice(0, 80),
       location: String(body.location || 'unavailable').slice(0, 160),
       createdAt: i >= 0 ? (data.accounts[i].createdAt || body.createdAt || now) : (body.createdAt || now),
-      lastSeen: now
+      lastSeen: now,
+      balance: i >= 0 && typeof data.accounts[i].balance === 'number' ? data.accounts[i].balance : 5000
     };
-    if(i >= 0) data.accounts[i] = record;
+    if(i >= 0) data.accounts[i] = Object.assign({}, data.accounts[i], record);
     else data.accounts.push(record);
     await writeData();
     return json(res, 200, { ok:true, account:record, count:data.accounts.length });
+  }
+
+  if(req.method === 'POST' && pathname === '/api/accounts/balance'){
+    const body = await readBody(req);
+    const id = String(body.id || '').trim();
+    const amount = Number(body.amount || 0);
+    const action = body.action === 'remove' ? 'remove' : 'add';
+    if(!id || !Number.isFinite(amount) || amount <= 0){
+      return json(res, 400, { error:'valid id and amount required' });
+    }
+    const account = data.accounts.find(a => a.id === id);
+    if(!account) return json(res, 404, { error:'account not found' });
+    const balance = typeof account.balance === 'number' ? account.balance : 5000;
+    const next = action === 'add' ? balance + amount : balance - amount;
+    if(next < 0) return json(res, 400, { error:'insufficient account balance' });
+    account.balance = next;
+    account.updatedAt = Date.now();
+    await writeData();
+    return json(res, 200, { ok:true, id, balance:next });
   }
 
   if(req.method === 'POST' && pathname === '/api/state'){
