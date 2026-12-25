@@ -180,14 +180,6 @@ tbody tr:last-child td{border-bottom:0}
     <h1>Advertiser accounts</h1>
     <p class="sub">Profiles registered on this platform.</p>
     <div class="card" id="accountsCard"></div>
-    <div class="card" style="margin-top:16px;padding:16px">
-      <div class="card-h"><h2>Platform settings</h2><span class="s">Shared across all devices</span></div>
-      <div class="row2">
-        <div class="field"><label>Minimum payout (USD)</label><input type="number" id="setMinPayout" min="0" step="1"></div>
-        <div class="field"><label>Hard cap (USD)</label><input type="number" id="setHardCap" min="0" step="1"></div>
-      </div>
-      <button class="btn primary" id="btnSaveSettings">Save settings</button>
-    </div>
   </section>
 </main>
 
@@ -232,19 +224,7 @@ const CTYPE = {
 };
 
 /* ---------- data (same localStorage state as the advertiser app) ---------- */
-const DEFAULT_SETTINGS = { minPayout: 80, hardCap: 76 };
-const SETTINGS_API = window.ADNET_SETTINGS_API || 'https://adnet-api.dotcircles-proxy.workers.dev/api/settings';
-let platformSettings = { ...DEFAULT_SETTINGS };
-function normalizeSettings(s){
-  const out = { ...DEFAULT_SETTINGS };
-  if(s && typeof s === 'object'){
-    const min = Number(s.minPayout), cap = Number(s.hardCap);
-    if(Number.isFinite(min) && min >= 0) out.minPayout = min;
-    if(Number.isFinite(cap) && cap >= 0) out.hardCap = cap;
-  }
-  return out;
-}
-let state = { campaigns: [], zones: [], balance: 5000, credited: 0, profile: null, settings: { ...DEFAULT_SETTINGS } };
+let state = { campaigns: [], zones: [], balance: 5000, credited: 0, profile: null };
 function load(){
   let p = {};
   try{ p = JSON.parse(localStorage.getItem(KEY)) || {}; }catch(e){}
@@ -252,7 +232,6 @@ function load(){
   if(!Array.isArray(p.zones)) p.zones = [];
   if(typeof p.balance !== 'number') p.balance = 5000;
   if(typeof p.credited !== 'number') p.credited = 0;
-  p.settings = normalizeSettings(p.settings);
   state = p; // keep every field so a save never drops advertiser data
   return state;
 }
@@ -456,47 +435,6 @@ function applyAcctBalance(){
   toast(action === 'add' ? 'Balance added' : 'Balance removed');
 }
 
-function renderSettings(){
-  const s = normalizeSettings(platformSettings);
-  $('#setMinPayout').value = s.minPayout;
-  $('#setHardCap').value = s.hardCap;
-  state.settings = s;
-}
-function loadServerSettings(){
-  return fetch(SETTINGS_API, { headers:{Accept:'application/json'} })
-    .then(r => r.ok ? r.json() : null)
-    .then(j => {
-      if(j && j.settings){
-        platformSettings = normalizeSettings(j.settings);
-        state.settings = platformSettings;
-        save();
-        renderSettings();
-      }
-      return platformSettings;
-    }).catch(() => null);
-}
-function saveServerSettings(){
-  const minPayout = Number($('#setMinPayout').value);
-  const hardCap = Number($('#setHardCap').value);
-  if(!Number.isFinite(minPayout) || minPayout < 0){ toast('Enter a valid minimum payout'); return; }
-  if(!Number.isFinite(hardCap) || hardCap < 0){ toast('Enter a valid hard cap'); return; }
-  platformSettings = { minPayout, hardCap };
-  state.settings = platformSettings;
-  save();
-  fetch(SETTINGS_API, {
-    method:'POST', headers:{'Content-Type':'application/json'},
-    body:JSON.stringify(platformSettings)
-  }).then(r => r.json()).then(j => {
-    if(j && j.settings){
-      platformSettings = normalizeSettings(j.settings);
-      state.settings = platformSettings;
-      save();
-      renderSettings();
-    }
-    toast('Platform settings saved');
-  }).catch(() => toast('Saved locally — server unavailable'));
-}
-
 function renderAll(){
   renderStats();
   renderCampaigns();
@@ -554,7 +492,6 @@ $('#accountsCard').addEventListener('click', e => {
   const b = e.target.closest('[data-acct-action="open"]');
   if(b) openAcctModal(b.dataset.accountId);
 });
-$('#btnSaveSettings').addEventListener('click', saveServerSettings);
 $$('[data-close-acct]').forEach(b => b.addEventListener('click', closeAcctModal));
 $('#btnApplyAcct').addEventListener('click', applyAcctBalance);
 $('#campTable').addEventListener('click', onCampaignAction);
@@ -573,10 +510,6 @@ window.addEventListener('storage', e => {
     load(); renderAll();
   }
 });
-load();
-renderSettings();
-loadServerSettings();
-setInterval(() => { loadServerSettings(); }, 15000);
 loadServerAccounts().then(serverAccounts => {
   if(serverAccounts){
     if(serverAccounts.accounts && Array.isArray(serverAccounts.accounts)){
