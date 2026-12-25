@@ -382,9 +382,10 @@ function renderAccounts(){
     return;
   }
   card.innerHTML = accounts.map(p => {
+    const bal = typeof p.balance === 'number' ? p.balance : Number(state.balance || 0);
     return `<div class="acct-row">
       <div class="acct-main">
-        <div class="acct-id">${esc(p.id || p.deviceId || '')}<span class="acct-bal">${money(Number(p.balance || 0))}</span></div>
+        <div class="acct-id">${esc(p.id || p.deviceId || '')}<span class="acct-bal">${money(bal)}</span></div>
       </div>
       <button class="btn sm" data-acct-action="open" data-account-id="${esc(p.id || p.deviceId || '')}">Add / remove balance</button>
     </div>`;
@@ -398,7 +399,7 @@ function openAcctModal(id){
   const p = accounts.find(a => (a.id || a.deviceId) === id) || state.profile;
   if(!p) return;
   selectedAccountId = p.id || p.deviceId || '';
-  selectedAccountBalance = Number(p.balance || 0);
+  selectedAccountBalance = typeof p.balance === 'number' ? p.balance : Number(state.balance || 0);
   $('#acctName').value = selectedAccountId;
   $('#acctAction').value = 'add';
   $('#acctAmount').value = '';

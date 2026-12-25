@@ -1246,6 +1246,67 @@ async function syncAccountToServer(record){
   }
 }
 
+/* Balance sync with the Worker account record (authoritative cross-device balance). */
+let pendingBalanceDelta = 0;
+let balanceSyncTimer = null;
+function balanceAccountId(){
+  return deviceId || (state && state.profile && state.profile.id) || '';
+}
+async function flushBalanceDelta(){
+  if(balanceSyncTimer){ clearTimeout(balanceSyncTimer); balanceSyncTimer = null; }
+  const delta = pendingBalanceDelta;
+  if(!delta) return;
+  const id = balanceAccountId();
+  if(!id){ pendingBalanceDelta += delta; return; }
+  pendingBalanceDelta = 0;
+  try{
+    const res = await fetch(window.ADNET_BALANCE_API || 'https://adnet-api.dotcircles-proxy.workers.dev/api/accounts/balance', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({ id, action: delta >= 0 ? 'add' : 'remove', amount: Math.abs(delta) })
+    });
+    const j = await res.json();
+    if(j && j.balance != null){
+      if(state.balance !== j.balance){
+        state.balance = j.balance;
+        saveState();
+        updateBalanceDisplay();
+        updateBudgetHint();
+        renderOverview();
+        if($('#view-wallet').classList.contains('active')) renderWallet();
+      }
+    } else {
+      pendingBalanceDelta += delta;
+    }
+  }catch(e){
+    pendingBalanceDelta += delta;
+  }
+}
+function syncBalanceDelta(action, amount){
+  const n = Number(amount);
+  if(!Number.isFinite(n) || n <= 0) return;
+  pendingBalanceDelta += action === 'remove' ? -n : n;
+  if(!balanceSyncTimer) balanceSyncTimer = setTimeout(flushBalanceDelta, 700);
+}
+async function pullAccountBalance(){
+  try{
+    const id = balanceAccountId();
+    if(!id) return;
+    const res = await fetch(window.ADNET_ACCOUNTS_API || 'https://adnet-api.dotcircles-proxy.workers.dev/api/accounts', { headers:{Accept:'application/json'} });
+    if(!res.ok) return;
+    const j = await res.json();
+    const acct = (j.accounts || []).find(a => a.id === id);
+    if(!acct || typeof acct.balance !== 'number') return;
+    if(state.balance !== acct.balance){
+      state.balance = acct.balance;
+      saveState();
+      updateBalanceDisplay();
+      updateBudgetHint();
+      renderOverview();
+      if($('#view-wallet').classList.contains('active')) renderWallet();
+    }
+  }catch(e){ }
+}
+
 function getDeviceId(){
   let id = null;
   try{ id = localStorage.getItem(DEVICE_KEY); }catch(e){}
@@ -1680,6 +1741,7 @@ function creditPayout(c, convCount){
   c.payout = +((c.payout || 0) + amt).toFixed(2);
   state.credited = +((state.credited || 0) + amt).toFixed(2);
   state.balance = +(state.balance + amt).toFixed(2);
+  syncBalanceDelta('add', amt);
   return amt;
 }
 
@@ -1713,6 +1775,7 @@ function addBalance(){
   const amount = custom > 0 ? custom : selectedAmount;
   if(!amount || amount <= 0){ toast('Enter an amount to add'); return; }
   state.balance += Math.round(amount);
+  syncBalanceDelta('add', Math.round(amount));
   pushTx('deposit', 'Balance top-up', Math.round(amount));
   saveState();
   updateBalanceDisplay();
@@ -1916,6 +1979,7 @@ function deleteCampaign(id){
   if(!c) return;
   const refund = Math.max(0, (c.budget || 0) - (c.spend || 0));
   state.balance += refund;
+  syncBalanceDelta('add', refund);
   if(refund > 0) pushTx('refund', 'Campaign deleted · ' + c.name, refund);
   state.campaigns = state.campaigns.filter(x => x.id !== id);
   saveState();
@@ -2424,6 +2488,7 @@ function saveCampaign(){
   };
 
   state.balance -= budget;
+  syncBalanceDelta('remove', budget);
   pushTx('spend', 'Campaign launched · ' + name, -budget);
 
   state.campaigns.unshift(c);
@@ -2799,6 +2864,8 @@ function init(){
   saveState();
   updateBalanceDisplay();
   initIdentity();
+  pullAccountBalance();
+  setInterval(pullAccountBalance, 10000);
   pullPlatformState();
   setInterval(pullPlatformState, 15000);
 
@@ -2827,7 +2894,7 @@ function init(){
     }catch(e){ }
   }
   setInterval(pushPlatformState, 15000);
-  window.addEventListener('beforeunload', pushPlatformState);
+  window.addEventListener('beforeunload', () => { flushBalanceDelta(); pushPlatformState(); });
 
   async function pullPlatformState(){
     try{
@@ -2836,7 +2903,11 @@ function init(){
       const body = await r.json();
       if(body.state){
         const localUpdated = localStorage.getItem('adnet.lastServerPush') || '';
-        if(!localUpdated) state = Object.assign(state, body.state);
+        if(!localUpdated){
+          const incoming = Object.assign({}, body.state);
+          delete incoming.balance; // account balance is authoritative from the accounts table
+          state = Object.assign(state, incoming);
+        }
       }
     }catch(e){ }
   }
