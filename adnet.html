@@ -1744,8 +1744,20 @@ function loadState(){
     };
   }catch(e){ return defaultState(); }
 }
+let statePushTimer = null;
 function saveState(){
   try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){}
+  if(!statePushTimer){
+    statePushTimer = setTimeout(() => { statePushTimer = null; pushPlatformState(); }, 400);
+  }
+}
+async function pushPlatformState(){
+  try{
+    await fetch(window.ADNET_STATE_API || 'https://adnet-api.dotcircles-proxy.workers.dev/api/state', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({ state })
+    });
+  }catch(e){ }
 }
 
 /* ============================================================
@@ -1897,7 +1909,7 @@ function renderCampaigns(){
       <td>${typeChip(c.campaignType)}</td>
       <td><span class="muted">${esc(f.icon)} ${esc(f.name)}</span></td>
       <td class="num">${money(c.budget || 0)}</td>
-      <td class="num">${money(c.spend || 0)}</td>
+      <td class="num">${money2(c.spend || 0)}</td>
       <td class="num">${fmtNum(c.impr || 0)}</td>
       <td class="num">${fmtNum(c.clicks || 0)}</td>
       <td class="num" style="color:var(--accent2)">${c.offer === 'custom' ? '—' : fmtNum(c.conversions || 0)}</td>
@@ -1932,7 +1944,7 @@ function renderCampCards(list, all){
         <span class="bid-chip">⬚ ${eligibleZones(c).length}</span>
       </div>
       <div class="cc-metrics">
-        <div><span>Spend</span><b>${money(c.spend || 0)}</b></div>
+        <div><span>Spend</span><b>${money2(c.spend || 0)}</b></div>
         <div><span>Impr.</span><b>${fmtNum(c.impr || 0)}</b></div>
         <div><span>Clicks</span><b>${fmtNum(c.clicks || 0)}</b></div>
         <div><span>Conv.</span><b>${c.offer === 'custom' ? '—' : fmtNum(c.conversions || 0)}</b></div>
@@ -1977,7 +1989,7 @@ function openZoneBreakdown(id){
         <td class="num">${fmtNum(s.clicks || 0)}</td>
         <td class="num">${ctr(s.clicks || 0, s.impr || 0)}</td>
         <td class="num">${fmtNum(s.conv || 0)}</td>
-        <td class="num">${money(s.spend || 0)}</td>
+        <td class="num">${money2(s.spend || 0)}</td>
       </tr>`).join('') +
       '</tbody></table></div>';
   }
@@ -2028,7 +2040,7 @@ function renderWallet(){
   const spent = tx.filter(t => t.kind === 'spend').reduce((s, t) => s + Math.abs(t.amount), 0);
   const stats = [
     { k:'Total added', v:money(added), d:'wallet top-ups' },
-    { k:'Total spent', v:money(spent), d:'campaign launches' }
+    { k:'Total spent', v:money2(spent), d:'campaign launches' }
   ];
   $('#walletStats').innerHTML = stats.map(s =>
     `<div class="stat ${s.cls || ''}"><div class="k">${esc(s.k)}</div><div class="v">${esc(s.v)}</div><div class="d">◦ ${esc(s.d)}</div></div>`
@@ -2100,7 +2112,7 @@ function renderZones(){
         <div><span class="zc-k">Clicks</span><span class="zc-v">${fmtNum(a.clicks)}</span></div>
         <div><span class="zc-k">CTR</span><span class="zc-v">${ctr(a.clicks, a.impr)}</span></div>
         <div><span class="zc-k">Conv.</span><span class="zc-v">${fmtNum(a.conv)}</span></div>
-        <div><span class="zc-k">Spend</span><span class="zc-v">${money(a.spend)}</span></div>
+        <div><span class="zc-k">Spend</span><span class="zc-v">${money2(a.spend)}</span></div>
       </div>
       <div class="zc-foot"><span>⬚ ${esc(f.name)} · floor ${money2(z.floorCpm)} CPM${z.status === 'disabled' ? ' · <b style="color:var(--red)">disabled</b>' : ''}</span><span>${fmtNum(z.capacity)} / day · ${a.campaigns} campaign${a.campaigns === 1 ? '' : 's'}</span></div>
     </div>`;
@@ -2903,37 +2915,36 @@ function init(){
   setInterval(retryAccountQueue, 30000);
 
   /* Shared platform state sync (works with the Node server) */
-  async function pushPlatformState(){
-    try{
-      await fetch(window.ADNET_STATE_API || 'https://adnet-api.dotcircles-proxy.workers.dev/api/state', {
-        method:'POST', headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({ state })
-      });
-    }catch(e){ }
-  }
   setInterval(pushPlatformState, 15000);
   window.addEventListener('beforeunload', () => { flushBalanceDelta(); pushPlatformState(); });
 
+  /* Only merge admin moderation fields; never replace local campaign delivery data. */
   async function pullPlatformState(){
     try{
       const r = await fetch(window.ADNET_STATE_API || 'https://adnet-api.dotcircles-proxy.workers.dev/api/state', { headers:{Accept:'application/json'} });
       if(!r.ok) return;
       const body = await r.json();
-      if(body.state){
-        const localUpdated = localStorage.getItem('adnet.lastServerPush') || '';
-        if(!localUpdated){
-          const incoming = Object.assign({}, body.state);
-          delete incoming.balance; // account balance is authoritative from the accounts table
-          delete incoming.profile; // each device keeps its own local profile/device ID
-          state = Object.assign(state, incoming);
-          saveState();
-          updateBalanceDisplay();
-          renderOverview();
-          renderCampaigns();
-          updateCounts();
-          if($('.view.active') && $('.view.active').id === 'view-wallet') renderWallet();
-          if($('.view.active') && $('.view.active').id === 'view-zones') renderZones();
-        }
+      const remote = body.state;
+      if(!remote || !Array.isArray(remote.campaigns)) return;
+      const byId = {};
+      remote.campaigns.forEach(rc => { if(rc && rc.id) byId[rc.id] = rc; });
+      let changed = false;
+      state.campaigns.forEach(c => {
+        const rc = byId[c.id];
+        if(!rc || !rc.moderatedAt || rc.moderatedAt <= (c.moderatedAt || 0)) return;
+        if(typeof rc.approved === 'boolean' && c.approved !== rc.approved){ c.approved = rc.approved; changed = true; }
+        if((rc.status === 'active' || rc.status === 'paused') && c.status !== rc.status){ c.status = rc.status; changed = true; }
+        c.moderatedAt = rc.moderatedAt;
+        changed = true;
+      });
+      if(changed){
+        saveState();
+        updateBalanceDisplay();
+        renderOverview();
+        renderCampaigns();
+        updateCounts();
+        const active = $('.view.active');
+        if(active && active.id === 'view-wallet') renderWallet();
       }
     }catch(e){ }
   }

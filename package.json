@@ -8,7 +8,8 @@
     "start": "node server.js",
     "dev": "node server.js",
     "test": "node test-cross-device.js",
-    "test:admin": "node test-admin-balance.js"
+    "test:admin": "node test-admin-balance.js",
+    "test:campaign": "node test-campaign.js"
   },
   "engines": {
     "node": ">=18"

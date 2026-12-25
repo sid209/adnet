@@ -315,7 +315,7 @@ function renderStats(){
         <td><strong>${esc(c.name)}</strong><div class="muted" style="font-size:10.5px">${esc(FORMAT_NAMES[c.format] || c.format || 'Native Ads')}</div></td>
         <td>${typeChip(c)}</td>
         <td><span class="pill ${c.status === 'paused' ? 'paused' : 'active'}">${esc(c.status || 'active')}</span></td>
-        <td class="num">${money(c.spend || 0)}</td>
+        <td class="num">${money2(c.spend || 0)}</td>
         <td class="num">${fmtNum(c.conversions || 0)}</td>
       </tr>`).join('')
     : '<tr><td colspan="5" class="empty">No campaigns yet.</td></tr>';
@@ -332,7 +332,7 @@ function renderCampaigns(){
           <td class="num">${esc((c.bidModel || 'cpm').toUpperCase())}</td>
           <td><span class="pill ${c.status === 'paused' ? 'paused' : 'active'}">${esc(c.status || 'active')}</span></td>
           <td>${approved ? '<span class="pill active">approved</span>' : '<span class="pill rejected">rejected</span>'}</td>
-          <td class="num">${money(c.spend || 0)}</td>
+          <td class="num">${money2(c.spend || 0)}</td>
           <td class="num">${fmtNum(c.conversions || 0)}</td>
           <td style="white-space:nowrap">
             <button class="btn sm" data-aact="approve" data-id="${esc(c.id)}">${approved ? 'Reject' : 'Approve'}</button>
@@ -359,7 +359,7 @@ function renderZones(){
           <td><span class="pill ${on ? 'active' : 'paused'}">${on ? 'enabled' : 'disabled'}</span></td>
           <td class="num">${a.campaigns}</td>
           <td class="num">${fmtNum(a.impr)}</td>
-          <td class="num">${money(a.spend)}</td>
+          <td class="num">${money2(a.spend)}</td>
           <td><button class="btn sm" data-zact="toggle" data-id="${esc(z.id)}">${on ? 'Disable' : 'Enable'}</button></td>
         </tr>`;
       }).join('')
@@ -526,9 +526,11 @@ function onCampaignAction(e){
   if(!c) return;
   if(btn.dataset.aact === 'approve'){
     c.approved = c.approved === false;
+    c.moderatedAt = Date.now();
     toast(c.approved ? 'Campaign approved' : 'Campaign rejected');
   } else if(btn.dataset.aact === 'toggle'){
     c.status = c.status === 'paused' ? 'active' : 'paused';
+    c.moderatedAt = Date.now();
     toast('Campaign ' + c.status);
   } else if(btn.dataset.aact === 'delete'){
     state.campaigns = state.campaigns.filter(x => x.id !== c.id);
