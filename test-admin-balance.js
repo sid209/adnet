@@ -10,6 +10,7 @@ async function prepareContext(browser, opts = {}){
     window.ADNET_ACCOUNTS_API = base + '/api/accounts';
     window.ADNET_STATE_API = base + '/api/state';
     window.ADNET_BALANCE_API = base + '/api/accounts/balance';
+    window.ADNET_BLOCK_API = base + '/api/accounts/block';
   }, BASE);
   await context.route('**/cloudflare.js', route => route.fulfill({status:200, contentType:'application/javascript', body:'/* test override */'}));
   await context.route('https://api.ipify.org/**', route => route.fulfill({status:200, contentType:'application/json', body:JSON.stringify({ip:'127.0.0.1'})}));
@@ -63,8 +64,59 @@ async function prepareContext(browser, opts = {}){
   const serverAcct = (accounts.accounts || []).find(a => a.id === accountId);
   const accountRows = await admin.locator('#accountsCard .acct-row').count();
 
+  // Block / restore flow
+  const toggle = admin.locator(`#accountsCard [data-acct-action="toggle"][data-account-id="${accountId}"]`);
+  let blockedRow = null, restoredRow = null, blockedServer = null, restoredServer = null;
+  if(await toggle.count()){
+    await toggle.first().click();
+    await admin.waitForTimeout(900);
+    const a1 = await (await fetch(BASE + '/api/accounts')).json();
+    blockedServer = (a1.accounts || []).find(a => a.id === accountId);
+    blockedRow = await admin.evaluate(id => {
+      const r = Array.from(document.querySelectorAll('#accountsCard .acct-row')).find(x =>
+        (x.querySelector('[data-acct-action="toggle"]') || {}).dataset.accountId === id);
+      return r ? { pill: !!r.querySelector('.pill.blocked'), btn: r.querySelector('[data-acct-action="toggle"]').textContent.trim() } : null;
+    }, accountId);
+
+    // Advertiser gets the blocked banner via polling.
+    let advBanner = false;
+    try{
+      await adv.waitForSelector('#acctBlockedBanner', { timeout: 13000 });
+      advBanner = true;
+    }catch(e){}
+
+    const toggleRestore = admin.locator(`#accountsCard [data-acct-action="toggle"][data-account-id="${accountId}"]`);
+    await toggleRestore.first().click();
+    await admin.waitForTimeout(900);
+    const a2 = await (await fetch(BASE + '/api/accounts')).json();
+    restoredServer = (a2.accounts || []).find(a => a.id === accountId);
+    restoredRow = await admin.evaluate(id => {
+      const r = Array.from(document.querySelectorAll('#accountsCard .acct-row')).find(x =>
+        (x.querySelector('[data-acct-action="toggle"]') || {}).dataset.accountId === id);
+      return r ? { pill: !!r.querySelector('.pill.blocked'), btn: r.querySelector('[data-acct-action="toggle"]').textContent.trim() } : null;
+    }, accountId);
+
+    // Banner disappears after restore.
+    let advBannerGone = false;
+    try{
+      await adv.waitForFunction(() => !document.getElementById('acctBlockedBanner'), null, { timeout: 13000 });
+      advBannerGone = true;
+    }catch(e){}
+    var blockResult = {
+      blockedDb: blockedServer && blockedServer.blocked,
+      blockedRow,
+      advBanner,
+      restoredDb: restoredServer && restoredServer.blocked,
+      restoredRow,
+      advBannerGone
+    };
+  }
+
   const pass = !!before && before.bal === '$5,000' && !!afterRow && afterRow.bal === '$5,123'
-    && !!serverAcct && serverAcct.balance === 5123 && errors.length === 0;
+    && !!serverAcct && serverAcct.balance === 5123 && errors.length === 0
+    && blockResult && blockResult.blockedDb === 1 && blockResult.blockedRow && blockResult.blockedRow.pill && blockResult.blockedRow.btn === 'Restore'
+    && blockResult.advBanner && blockResult.restoredDb === 0 && blockResult.restoredRow && !blockResult.restoredRow.pill && blockResult.restoredRow.btn === 'Block'
+    && blockResult.advBannerGone;
   if(!pass) failed = true;
 
   console.log(JSON.stringify({
@@ -73,6 +125,7 @@ async function prepareContext(browser, opts = {}){
     afterRow,
     serverBalance: serverAcct && serverAcct.balance,
     accountRows,
+    blockResult,
     errors,
     pass
   }, null, 2));

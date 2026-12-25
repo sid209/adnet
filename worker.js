@@ -63,6 +63,22 @@ export default {
       return cors(request, json({ ok: true, updatedAt: now }));
     }
 
+    if (url.pathname === '/api/accounts/block' && request.method === 'POST') {
+      const body = await request.json().catch(() => null);
+      const id = String(body?.id || '').trim();
+      const hasFlag = typeof body?.blocked === 'boolean';
+      const hasAction = body?.action === 'block' || body?.action === 'restore';
+      if (!id || (!hasFlag && !hasAction)) {
+        return cors(request, json({ error: 'valid id and blocked state required' }, 400));
+      }
+      const account = await env.DB.prepare('SELECT * FROM accounts WHERE id=?').bind(id).first();
+      if (!account) return cors(request, json({ error: 'account not found' }, 404));
+      const next = hasFlag ? body.blocked : body.action === 'block';
+      await env.DB.prepare('UPDATE accounts SET blocked=?, updated_at=? WHERE id=?')
+        .bind(next ? 1 : 0, Date.now(), id).run();
+      return cors(request, json({ ok: true, id, blocked: next ? 1 : 0 }));
+    }
+
     if (url.pathname === '/api/accounts/balance' && request.method === 'POST') {
       const body = await request.json().catch(() => null);
       const id = String(body?.id || '').trim();

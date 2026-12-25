@@ -1289,6 +1289,20 @@ function syncBalanceDelta(action, amount){
   pendingBalanceDelta += action === 'remove' ? -n : n;
   if(!balanceSyncTimer) balanceSyncTimer = setTimeout(flushBalanceDelta, 700);
 }
+function updateBlockedState(blocked){
+  let el = document.getElementById('acctBlockedBanner');
+  if(!blocked){
+    if(el) el.remove();
+    return;
+  }
+  if(!el){
+    el = document.createElement('div');
+    el.id = 'acctBlockedBanner';
+    el.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:9999;background:#dc2626;color:#fff;text-align:center;padding:8px 12px;font:600 12.5px/1.4 system-ui,sans-serif';
+    el.textContent = '⛔ Your account has been blocked by the administrator.';
+    document.body.appendChild(el);
+  }
+}
 async function pullAccountBalance(){
   try{
     const id = balanceAccountId();
@@ -1297,7 +1311,9 @@ async function pullAccountBalance(){
     if(!res.ok) return;
     const j = await res.json();
     const acct = (j.accounts || []).find(a => a.id === id);
-    if(!acct || typeof acct.balance !== 'number') return;
+    if(!acct) return;
+    updateBlockedState(!!acct.blocked);
+    if(typeof acct.balance !== 'number') return;
     if(state.balance !== acct.balance){
       state.balance = acct.balance;
       saveState();

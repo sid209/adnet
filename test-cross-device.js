@@ -15,6 +15,7 @@ async function prepareContext(browser, opts){
     window.ADNET_ACCOUNTS_API = base + '/api/accounts';
     window.ADNET_STATE_API = base + '/api/state';
     window.ADNET_BALANCE_API = base + '/api/accounts/balance';
+    window.ADNET_BLOCK_API = base + '/api/accounts/block';
   }, BASE);
   await context.route('**/cloudflare.js', route => route.fulfill({status:200, contentType:'application/javascript', body:'/* test override */'}));
   await context.route('https://api.ipify.org/**', route => route.fulfill({status:200, contentType:'application/json', body:JSON.stringify({ip:'127.0.0.1'})}));

@@ -72,6 +72,8 @@ tbody tr:last-child td{border-bottom:0}
 .pill.active{background:rgba(34,197,94,.14);color:#16a34a}
 .pill.paused{background:rgba(245,185,66,.16);color:#d97706}
 .pill.rejected{background:rgba(239,68,68,.13);color:#dc2626}
+.pill.blocked{background:rgba(239,68,68,.13);color:#dc2626}
+.acct-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .pill.approved{background:rgba(255,128,73,.16);color:var(--accent2)}
 .ctype{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:6px;
   font-size:10px;font-weight:650;white-space:nowrap;background:var(--panel2);
@@ -367,6 +369,7 @@ function renderZones(){
 
 let SERVER_ACCOUNTS_API = window.ADNET_ACCOUNTS_API || '/api/accounts';
 const SERVER_STATE_API = window.ADNET_STATE_API || 'https://adnet-api.dotcircles-proxy.workers.dev/api/state';
+const BLOCK_API = window.ADNET_BLOCK_API || 'https://adnet-api.dotcircles-proxy.workers.dev/api/accounts/block';
 function loadServerAccounts(){
   if(SERVER_ACCOUNTS_API === '/api/accounts'){
     const meta = document.querySelector('meta[name="adnet-accounts-api"]');
@@ -407,13 +410,42 @@ function renderAccounts(){
   }
   card.innerHTML = accounts.map(p => {
     const bal = typeof p.balance === 'number' ? p.balance : Number(state.balance || 0);
-    return `<div class="acct-row">
+    const id = p.id || p.deviceId || '';
+    const blocked = p.blocked === 1 || p.blocked === true;
+    return `<div class="acct-row${blocked ? ' is-blocked' : ''}">
       <div class="acct-main">
-        <div class="acct-id">${esc(p.id || p.deviceId || '')}<span class="acct-bal">${money(bal)}</span></div>
+        <div class="acct-id">${esc(id)}<span class="acct-bal">${money(bal)}</span>${blocked ? '<span class="pill blocked">blocked</span>' : ''}</div>
       </div>
-      <button class="btn sm" data-acct-action="open" data-account-id="${esc(p.id || p.deviceId || '')}">Add / remove balance</button>
+      <div class="acct-actions">
+        <button class="btn sm" data-acct-action="open" data-account-id="${esc(id)}">Add / remove balance</button>
+        <button class="btn sm ${blocked ? '' : 'danger'}" data-acct-action="toggle" data-account-id="${esc(id)}">${blocked ? 'Restore' : 'Block'}</button>
+      </div>
     </div>`;
   }).join('');
+}
+async function toggleAccountBlocked(id){
+  const accounts = loadAccountRegistry();
+  const acct = accounts.find(a => (a.id || a.deviceId) === id);
+  if(!acct) return;
+  const isBlocked = acct.blocked === 1 || acct.blocked === true;
+  const next = !isBlocked;
+  try{
+    const res = await fetch(BLOCK_API, {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({ id, blocked: next })
+    });
+    const j = await res.json().catch(() => null);
+    if(!res.ok || !j || !j.ok){ toast((j && j.error) || 'Could not update account'); return; }
+    let reg = [];
+    try{ reg = JSON.parse(localStorage.getItem('adnet.accounts')) || []; }catch(e){ reg = []; }
+    if(Array.isArray(reg)){
+      const row = reg.find(a => (a.id || a.deviceId) === id);
+      if(row){ row.blocked = j.blocked ? 1 : 0; localStorage.setItem('adnet.accounts', JSON.stringify(reg)); }
+    }
+    acct.blocked = j.blocked ? 1 : 0;
+    renderAccounts();
+    toast(j.blocked ? 'Account blocked' : 'Account restored');
+  }catch(e){ toast('Could not update account'); }
 }
 
 let selectedAccountId = '';
@@ -427,7 +459,7 @@ function openAcctModal(id){
   $('#acctName').value = selectedAccountId;
   $('#acctAction').value = 'add';
   $('#acctAmount').value = '';
-  $('#acctHint').textContent = 'Current balance: ' + money(selectedAccountBalance);
+  $('#acctHint').textContent = 'Current balance: ' + money(selectedAccountBalance) + ((p.blocked === 1 || p.blocked === true) ? ' · Account blocked' : '');
   $('#acctModal').classList.add('open');
   setTimeout(() => $('#acctAmount').focus(), 60);
 }
@@ -525,8 +557,10 @@ $('#adminNav').addEventListener('click', e => {
   $$('.sec').forEach(s => s.classList.toggle('on', s.id === 'sec-' + b.dataset.sec));
 });
 $('#accountsCard').addEventListener('click', e => {
-  const b = e.target.closest('[data-acct-action="open"]');
-  if(b) openAcctModal(b.dataset.accountId);
+  const b = e.target.closest('[data-acct-action]');
+  if(!b) return;
+  if(b.dataset.acctAction === 'open') openAcctModal(b.dataset.accountId);
+  else if(b.dataset.acctAction === 'toggle') toggleAccountBlocked(b.dataset.accountId);
 });
 $$('[data-close-acct]').forEach(b => b.addEventListener('click', closeAcctModal));
 $('#btnApplyAcct').addEventListener('click', applyAcctBalance);

@@ -7,6 +7,7 @@ CREATE TABLE IF NOT EXISTS accounts (
   created_at INTEGER,
   last_seen INTEGER,
   balance INTEGER NOT NULL DEFAULT 5000,
+  blocked INTEGER NOT NULL DEFAULT 0,
   updated_at INTEGER NOT NULL
 );
 

@@ -92,12 +92,27 @@ async function handleApi(req, res, pathname){
       location: String(body.location || 'unavailable').slice(0, 160),
       createdAt: i >= 0 ? (data.accounts[i].createdAt || body.createdAt || now) : (body.createdAt || now),
       lastSeen: now,
-      balance: i >= 0 && typeof data.accounts[i].balance === 'number' ? data.accounts[i].balance : 5000
+      balance: i >= 0 && typeof data.accounts[i].balance === 'number' ? data.accounts[i].balance : 5000,
+      blocked: i >= 0 && data.accounts[i].blocked ? 1 : 0
     };
     if(i >= 0) data.accounts[i] = Object.assign({}, data.accounts[i], record);
     else data.accounts.push(record);
     await writeData();
     return json(res, 200, { ok:true, account:record, count:data.accounts.length });
+  }
+
+  if(req.method === 'POST' && pathname === '/api/accounts/block'){
+    const body = await readBody(req);
+    const id = String(body.id || '').trim();
+    const hasFlag = typeof body.blocked === 'boolean';
+    const hasAction = body.action === 'block' || body.action === 'restore';
+    if(!id || (!hasFlag && !hasAction)) return json(res, 400, { error:'valid id and blocked state required' });
+    const account = data.accounts.find(a => a.id === id);
+    if(!account) return json(res, 404, { error:'account not found' });
+    account.blocked = (hasFlag ? body.blocked : body.action === 'block') ? 1 : 0;
+    account.updatedAt = Date.now();
+    await writeData();
+    return json(res, 200, { ok:true, id, blocked:account.blocked });
   }
 
   if(req.method === 'POST' && pathname === '/api/accounts/balance'){
