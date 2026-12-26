@@ -11,7 +11,8 @@
     "test:admin": "node test-admin-balance.js",
     "test:campaign": "node test-campaign.js",
     "test:inhouse": "node test-inhouse-conv.js",
-    "test:copy-edit": "node test-copy-edit.js"
+    "test:copy-edit": "node test-copy-edit.js",
+    "test:merge": "node test-merge-views.js"
   },
   "engines": {
     "node": ">=18"

@@ -625,7 +625,6 @@ label{display:block;font-size:11.5px;font-weight:600;color:var(--muted);margin-b
   .stat .v{font-size:21px}
   .row2{grid-template-columns:1fr}
   #campTable{min-width:1080px}
-  #topTable{min-width:720px}
 }
 @media(max-width:600px){
   .overlay{padding:0}
@@ -677,7 +676,6 @@ label{display:block;font-size:11.5px;font-weight:600;color:var(--muted);margin-b
 
     <div class="nav-label">Main</div>
     <div class="nav-item active" data-view="overview"><span class="ico">◈</span> Dashboard</div>
-    <div class="nav-item" data-view="campaigns"><span class="ico">◎</span> Campaigns <span class="count" id="navCampCount">0</span></div>
     <div class="nav-item" data-view="email"><span class="ico">✉</span> Email Marketing <span class="count" id="navEmailCount">0</span></div>
     <div class="nav-item" data-view="comment"><span class="ico">❝</span> Comment Marketing <span class="count" id="navCommentCount">0</span></div>
 
@@ -736,32 +734,9 @@ label{display:block;font-size:11.5px;font-weight:600;color:var(--muted);margin-b
       </div>
     </header>
 
-    <!-- OVERVIEW -->
+    <!-- OVERVIEW (dashboard + campaigns) -->
     <section class="view active" id="view-overview">
       <div class="stat-grid" id="statGrid"></div>
-      <div class="card">
-        <div class="card-h">
-          <h3>Recent campaigns</h3>
-          <span class="sub">Sorted by conversions</span>
-        </div>
-        <div class="table-scroll">
-          <table id="topTable">
-            <thead><tr><th>Campaign</th><th>Campaign Type</th><th>Format</th><th>Conv.</th><th>Status</th></tr></thead>
-            <tbody></tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <!-- CAMPAIGNS -->
-    <section class="view" id="view-campaigns">
-      <div class="view-head split">
-        <div>
-          <h2 id="campViewTitle">Campaigns</h2>
-          <p id="campViewSub">Three distinct campaign types: <b>Ad Campaign</b>, <b>Email Marketing</b> and <b>Comment Marketing</b>. Every campaign is auto-approved on launch.</p>
-        </div>
-        <button class="btn primary" id="btnNewCampaign2">＋ New Campaign</button>
-      </div>
       <div class="toolbar">
         <div class="chip-row" id="campFilters">
           <span class="chip on" data-filter="all">All</span>
@@ -1135,7 +1110,6 @@ label{display:block;font-size:11.5px;font-weight:600;color:var(--muted);margin-b
 
 <nav class="mobile-tabs" id="mobileTabs" aria-label="Primary navigation">
   <button type="button" class="mtab active" data-view="overview"><span class="mt-ico">◈</span><span>Home</span></button>
-  <button type="button" class="mtab" data-view="campaigns"><span class="mt-ico">◎</span><span>Campaigns</span></button>
   <button type="button" class="mtab" data-view="zones"><span class="mt-ico">⬚</span><span>Zones</span></button>
   <button type="button" class="mtab" data-view="wallet"><span class="mt-ico">◍</span><span>Wallet</span></button>
 </nav>
@@ -1865,22 +1839,7 @@ function renderOverview(){
     `<div class="stat ${s.cls || ''}"><div class="k">${esc(s.k)}</div><div class="v">${esc(s.v)}</div><div class="d">◦ ${esc(s.d)}</div></div>`
   ).join('');
 
-  const top = cs.slice().sort((a, b) => (b.conversions || 0) - (a.conversions || 0)).slice(0, 5);
-  const tb = $('#topTable tbody');
-  if(!top.length){
-    tb.innerHTML = `<tr><td colspan="5" style="text-align:center;padding:32px;color:var(--muted)">No campaigns yet. Click “New Campaign” to get started.</td></tr>`;
-    return;
-  }
-  tb.innerHTML = top.map(c => {
-    const f = FORMAT_MAP[c.format] || { name:c.format, icon:'▤' };
-    return `<tr>
-      <td><strong>${esc(c.name)}</strong></td>
-      <td>${typeChip(c.campaignType)}</td>
-      <td><span class="muted">${esc(f.icon)} ${esc(f.name)}</span></td>
-      <td class="num" style="color:var(--accent2)">${c.offer === 'custom' ? '—' : fmtNum(c.conversions || 0)}</td>
-      <td><span class="pill ${c.status}">${c.status}</span></td>
-    </tr>`;
-  }).join('');
+  renderCampaigns();
 }
 
 /* ============================================================
@@ -2722,7 +2681,7 @@ function saveCampaign(){
   updateCounts();
   closeCampaignModal();
   toast('🚀 “' + name + '” launched and approved');
-  showView(c.campaignType === 'ad' ? 'campaigns' : c.campaignType);
+  showView('overview');
 }
 
 /* ============================================================
@@ -2786,7 +2745,6 @@ function tickAll(){
   const active = $('.view.active');
   if(!active) return;
   if(active.id === 'view-overview') renderOverview();
-  else if(active.id === 'view-campaigns') renderCampaigns();
 }
 function startSim(){
   if(simTimer) clearInterval(simTimer);
@@ -2798,12 +2756,8 @@ function startSim(){
    ============================================================ */
 const VIEW_META = {
   overview:  { title:'Dashboard',  crumb:'Simple network overview', view:'overview' },
-  campaigns: { title:'Campaigns',  crumb:'All campaign types', view:'campaigns', ctype:'all',
-               heading:'Campaigns', sub:'Three distinct campaign types: Ad Campaign, Email Marketing and Comment Marketing. Every campaign is auto-approved on launch.' },
-  email:     { title:'Email Marketing', crumb:'Email campaigns', view:'campaigns', ctype:'email',
-               heading:'Email Marketing', sub:'Newsletter and lifecycle email campaigns.' },
-  comment:   { title:'Comment Marketing', crumb:'Comment campaigns', view:'campaigns', ctype:'comment',
-               heading:'Comment Marketing', sub:'Community and reply campaigns on YouTube, Instagram and TikTok.' },
+  email:     { title:'Email Marketing', crumb:'Email campaigns', view:'overview', ctype:'email' },
+  comment:   { title:'Comment Marketing', crumb:'Comment campaigns', view:'overview', ctype:'comment' },
   zones:     { title:'Zones',      crumb:'Publisher inventory & performance', view:'zones' },
   wallet:    { title:'Wallet',     crumb:'Balance & transactions', view:'wallet' }
 };
@@ -2823,28 +2777,17 @@ function showView(view){
   const meta = VIEW_META[view];
   setHash(view);
   $$('.nav-item').forEach(n => n.classList.toggle('active', n.dataset.view === view));
-  $$('.mtab').forEach(t => t.classList.toggle('active',
-    t.dataset.view === view || (t.dataset.view === 'campaigns' && (view === 'email' || view === 'comment'))));
+  $$('.mtab').forEach(t => t.classList.toggle('active', t.dataset.view === view));
   $$('.view').forEach(v => v.classList.toggle('active', v.id === 'view-' + meta.view));
   $('#pageTitle').textContent = meta.title;
   $('#pageCrumb').textContent = meta.crumb;
   closeSidebar();
-  if(meta.ctype){
-    campTypeFilter = meta.ctype;
-    const h = $('#campViewTitle');
-    if(h && meta.heading) h.textContent = meta.heading;
-    const p = $('#campViewSub');
-    if(p && meta.sub) p.textContent = meta.sub;
-    renderCampaigns();
-    return;
-  }
+  if(meta.ctype) campTypeFilter = meta.ctype;
   if(meta.view === 'overview') renderOverview();
   else if(meta.view === 'zones') renderZones();
   else if(meta.view === 'wallet') renderWallet();
 }
 function updateCounts(){
-  const nc = $('#navCampCount');
-  if(nc) nc.textContent = state.campaigns.length;
   const ec = $('#navEmailCount');
   if(ec) ec.textContent = state.campaigns.filter(c => c.campaignType === 'email').length;
   const cc = $('#navCommentCount');
@@ -2869,7 +2812,6 @@ function bindEvents(){
 
   /* new campaign / balance */
   $('#btnNewCampaign').addEventListener('click', () => openCampaignModal(campTypeFilter));
-  $('#btnNewCampaign2').addEventListener('click', () => openCampaignModal(campTypeFilter));
   $('#btnAddBalance').addEventListener('click', openBalanceModal);
   $('#btnConfirmBalance').addEventListener('click', addBalance);
   $('#amountPresets').addEventListener('click', e => {
