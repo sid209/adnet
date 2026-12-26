@@ -82,14 +82,14 @@ async function prepareContext(browser, opts = {}){
 
   const c0 = launch.c;
   const cN = samples[samples.length - 1].c;
-  const persisted = samples.every(s => s.c && s.c.id === c0.id && s.campaigns === 1 && s.balance === 900);
+  const persisted = samples.every(s => s.c && s.c.id === c0.id && s.campaigns === 1 && Math.abs(s.balance - (900 + (s.credited || 0))) < 0.01);
   const increasing = samples.every((s, i) => i === 0 || (s.c.spend >= samples[i-1].c.spend && s.c.impr >= samples[i-1].c.impr));
   const progressed = cN && cN.spend > 0 && cN.impr > 0;
   const domShowsProgress = samples[samples.length - 1].row && samples[samples.length - 1].row.impr !== '0' && samples[samples.length - 1].row.spend !== '$0.00';
 
   const server = await (await fetch(BASE + '/api/accounts')).json();
   const acct = (server.accounts || []).find(a => a.id === deviceId);
-  const walletSynced = acct && acct.balance === 900;
+  const walletSynced = acct && Math.abs(acct.balance - launch.balance) < 0.05;
 
   // Force a conversion quickly by aging the campaign and lowering CPM, then reload.
   await page.evaluate(() => {

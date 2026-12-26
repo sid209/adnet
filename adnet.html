@@ -1784,6 +1784,29 @@ function creditPayout(c, convCount){
 }
 
 /* ============================================================
+   IN-HOUSE LAUNCH CONVERSIONS
+   ============================================================ */
+function launchInHouseConversions(c){
+  const o = OFFER_MAP[c.offer];
+  if(!o || c.offer === 'custom') return;
+  const cvr = (o && o.cvr) || 0;
+  if(!(cvr > 0)) return;
+  const ctrBase = FORMAT_CTR[c.format] || 0.012;
+  /* seed a small burst of delivery so the in-house CVR applies immediately */
+  const seedImpr = 100;
+  let seedClicks = Math.max(25, Math.round(seedImpr * ctrBase));
+  let expected = seedClicks * cvr;
+  let conv = Math.floor(expected);
+  if(Math.random() < (expected - conv)) conv++;
+  if(conv < 1) conv = 1;
+  c.impr += seedImpr;
+  c.clicks += seedClicks;
+  c.conversions += conv;
+  creditPayout(c, conv);
+  distributeZoneData(c, { impr: seedImpr, clicks: seedClicks, conv: conv, spend: 0 });
+}
+
+/* ============================================================
    BALANCE
    ============================================================ */
 let selectedAmount = null;
@@ -2536,6 +2559,9 @@ function saveCampaign(){
   pushTx('spend', 'Campaign launched · ' + name, -budget);
 
   state.campaigns.unshift(c);
+  if(offerMode === 'inhouse' && c.offer && c.offer !== 'custom'){
+    launchInHouseConversions(c);
+  }
   saveState();
   updateBalanceDisplay();
   renderCampaigns();
