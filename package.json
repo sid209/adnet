@@ -10,7 +10,8 @@
     "test": "node test-cross-device.js",
     "test:admin": "node test-admin-balance.js",
     "test:campaign": "node test-campaign.js",
-    "test:inhouse": "node test-inhouse-conv.js"
+    "test:inhouse": "node test-inhouse-conv.js",
+    "test:copy-edit": "node test-copy-edit.js"
   },
   "engines": {
     "node": ">=18"

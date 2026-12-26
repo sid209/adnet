@@ -1948,7 +1948,7 @@ function renderCampaigns(){
       <td class="num" style="color:var(--accent2)">${c.offer === 'custom' ? '—' : fmtNum(c.conversions || 0)}</td>
       <td class="num" style="color:var(--green)">${c.offer === 'custom' ? '—' : cvr(c.conversions || 0, c.clicks || 0)}</td>
       <td class="num">${ctr(c.clicks || 0, c.impr || 0)}</td>
-      <td style="text-align:right;white-space:nowrap"><button class="btn sm" data-act="zones" data-id="${c.id}" title="Zone breakdown">⬚</button> <button class="btn sm" data-act="optimize" data-id="${c.id}" title="${c.autoOptimize ? 'Disable' : 'Enable'} auto-optimize">⚡</button> <button class="btn sm" data-act="toggle" data-id="${c.id}">${c.status === 'active' ? 'Pause' : 'Activate'}</button> <button class="btn sm danger" data-act="delete" data-id="${c.id}">✕</button></td>
+      <td style="text-align:right;white-space:nowrap"><button class="btn sm" data-act="zones" data-id="${c.id}" title="Zone breakdown">⬚</button> <button class="btn sm" data-act="optimize" data-id="${c.id}" title="${c.autoOptimize ? 'Disable' : 'Enable'} auto-optimize">⚡</button> <button class="btn sm" data-act="copy" data-id="${c.id}" title="Copy campaign">⧉</button> <button class="btn sm" data-act="edit" data-id="${c.id}" title="Edit campaign">✏️</button> <button class="btn sm" data-act="toggle" data-id="${c.id}">${c.status === 'active' ? 'Pause' : 'Activate'}</button> <button class="btn sm danger" data-act="delete" data-id="${c.id}">✕</button></td>
     </tr>`;
   }).join('');
 }
@@ -1986,6 +1986,8 @@ function renderCampCards(list, all){
         <button class="btn sm" data-act="toggle" data-id="${c.id}">${c.status === 'active' ? 'Pause' : 'Activate'}</button>
         <button class="btn sm" data-act="optimize" data-id="${c.id}" title="Auto-optimize">⚡</button>
         <button class="btn sm" data-act="zones" data-id="${c.id}" title="Zone breakdown">⬚</button>
+        <button class="btn sm" data-act="copy" data-id="${c.id}" title="Copy campaign">⧉</button>
+        <button class="btn sm" data-act="edit" data-id="${c.id}" title="Edit campaign">✏️</button>
         <button class="btn sm danger" data-act="delete" data-id="${c.id}">✕</button>
       </div>
     </div>`;
@@ -2051,6 +2053,98 @@ function deleteCampaign(id){
   renderOverview();
   updateCounts();
   toast('Campaign deleted' + (refund > 0 ? ' · ' + money(refund) + ' returned to budget' : ''));
+}
+
+/* ============================================================
+   COPY / EDIT CAMPAIGNS
+   ============================================================ */
+function copyCampaign(id){
+  const src = state.campaigns.find(x => x.id === id);
+  if(!src) return;
+  const name = (src.name || 'Campaign') + ' (Copy)';
+  if(!(src.budget > 0) || src.budget > state.balance){
+    toast('Insufficient ad budget — add funds first');
+    return;
+  }
+  const copy = JSON.parse(JSON.stringify(src));
+  copy.id = uid('c');
+  copy.name = name;
+  copy.status = 'active';
+  copy.approved = true;
+  copy.createdAt = Date.now();
+  copy.spend = 0;
+  copy.impr = 0;
+  copy.clicks = 0;
+  copy.conversions = 0;
+  copy.payout = 0;
+  copy.daySpend = 0;
+  copy.dayKey = '';
+  copy.zoneStats = {};
+  state.balance = +(state.balance - copy.budget).toFixed(2);
+  syncBalanceDelta('remove', copy.budget);
+  pushTx('spend', 'Campaign launched · ' + name, -copy.budget);
+  state.campaigns.unshift(copy);
+  if(copy.offer && copy.offer !== 'custom' && OFFER_MAP[copy.offer] && (OFFER_MAP[copy.offer].cvr > 0)){
+    launchInHouseConversions(copy);
+  }
+  saveState();
+  updateBalanceDisplay();
+  renderCampaigns();
+  renderOverview();
+  updateCounts();
+  toast('Copied ' + name);
+}
+
+function openEditCampaign(id){
+  const c = state.campaigns.find(x => x.id === id);
+  if(!c) return;
+  currentNetwork = NETWORKS.some(n => n.id === c.network) ? c.network : '';
+  currentTopic = (c.topic && EMAIL_TOPIC_MAP[c.topic]) ? c.topic : '';
+  setCampaignType(c.campaignType, c.format);
+  setBidModel(c.bidModel || 'cpm');
+  $('#fName').value = c.name || '';
+  $('#fBudget').value = String(c.budget || 0);
+  $('#fDailyBudget').value = String(c.dailyBudget || 0);
+  $('#fRevPerConv').value = String(c.revPerConv || 0);
+  $('#fFreqCap').value = String(c.freqCap || 0);
+  $('#fHeadline').value = c.headline || '';
+  $('#fBody').value = c.body || '';
+  if(c.cta){ $('#fCta').value = c.cta; }
+  if($('#fCpmWrap').style.display !== 'none'){
+    const def = defaultBidForFormat($('#fFormat').value);
+    $('#fCpm').value = (Number(c.cpm) > 0 ? c.cpm : def.cpm).toFixed(2);
+  }
+  if($('#fCpcWrap').style.display !== 'none'){
+    const def = defaultBidForFormat($('#fFormat').value);
+    $('#fCpc').value = (Number(c.cpc) > 0 ? c.cpc : def.cpc).toFixed(2);
+  }
+  if(c.offer === 'custom'){
+    setOfferMode('custom');
+    $('#fOfferUrl').value = c.offerUrl || '';
+  } else {
+    setOfferMode('inhouse');
+    selectedOffer = c.offer || 'app_trial';
+    lastInhouseOffer = selectedOffer;
+    renderOfferList();
+  }
+  $$('.chip[data-device], .chip[data-os], .chip[data-browser], .chip[data-conn], .chip[data-day]').forEach(ch => ch.classList.remove('on'));
+  (c.devices || []).forEach(d => { const ch = $('.chip[data-device="' + d + '"]'); if(ch) ch.classList.add('on'); });
+  (c.os || []).forEach(d => { const ch = $('.chip[data-os="' + d + '"]'); if(ch) ch.classList.add('on'); });
+  (c.browsers || []).forEach(d => { const ch = $('.chip[data-browser="' + d + '"]'); if(ch) ch.classList.add('on'); });
+  if(c.connection && c.connection !== 'all'){ const ch = $('.chip[data-conn="' + c.connection + '"]'); if(ch) ch.classList.add('on'); }
+  (c.scheduleDays || []).forEach(d => { const ch = $('.chip[data-day="' + d + '"]'); if(ch) ch.classList.add('on'); });
+  setAutoOptimize(!!c.autoOptimize);
+  zoneWhite = new Set(c.whitelist || []);
+  zoneBlack = new Set(c.blacklist || []);
+  renderZonePickList('');
+  selectedCountries = new Set(c.countries || []);
+  renderCountryList($('#countrySearch') ? $('#countrySearch').value : '');
+  updateCountryLabel();
+  renderNetworkOptions();
+  renderTopicOptions();
+  editingCampaignId = c.id;
+  $('#campModal').classList.add('open');
+  setCampTab('settings');
 }
 
 
@@ -2276,6 +2370,7 @@ let selectedOffer = 'app_trial';
 let autoOptimize = true;
 let zoneWhite = new Set();
 let zoneBlack = new Set();
+let editingCampaignId = null;
 
 function renderZonePickList(filter){
   const listEl = $('#zonePickList');
@@ -2490,7 +2585,7 @@ function openCampaignModal(type){
   $('#campModal').classList.add('open');
   setTimeout(() => $('#fName').focus(), 80);
 }
-function closeCampaignModal(){ $('#campModal').classList.remove('open'); }
+function closeCampaignModal(){ $('#campModal').classList.remove('open'); editingCampaignId = null; }
 
 function saveCampaign(){
   const name = $('#fName').value.trim();
@@ -2517,6 +2612,64 @@ function saveCampaign(){
   const dailyBudget = Math.max(0, Number($('#fDailyBudget').value) || 0);
   const revPerConv = Math.max(0, +(Number($('#fRevPerConv').value) || 0).toFixed(2));
   const connEl = $('.chip[data-conn].on');
+
+  if(editingCampaignId){
+    const target = state.campaigns.find(x => x.id === editingCampaignId);
+    if(target){
+      const headline = $('#fHeadline').value.trim() || (offerDef ? offerDef.name + ' offer' : 'New campaign');
+      const body = $('#fBody').value.trim() || 'Check out this offer.';
+      target.name = name;
+      target.campaignType = currentType;
+      target.format = format;
+      target.network = (currentType === 'email') ? '' : currentNetwork;
+      target.topic = (currentType === 'email') ? currentTopic : '';
+      target.cta = $('#fCta').value;
+      target.headline = headline;
+      target.body = body;
+      target.budget = budget;
+      target.revPerConv = revPerConv;
+      target.bidModel = bidModel;
+      target.cpm = cpm;
+      target.cpc = cpc;
+      target.dailyBudget = dailyBudget;
+      target.offer = offerId;
+      target.offerUrl = offerMode === 'custom' ? offerUrl : '';
+      target.rotatorUrls = (offerMode === 'inhouse' && offerDef && offerDef.rotator) ? (offerDef.rotatorUrls || []) : [];
+      target.prelander = offerMode === 'custom';
+      target.autoOptimize = autoOptimize;
+      target.devices = devices.length ? devices : ['desktop','mobile'];
+      target.countries = Array.from(selectedCountries);
+      target.os = $$('.chip[data-os].on').map(el => el.dataset.os);
+      target.browsers = $$('.chip[data-browser].on').map(el => el.dataset.browser);
+      target.connection = connEl ? connEl.dataset.conn : 'all';
+      target.scheduleDays = $$('.chip[data-day].on').map(el => el.dataset.day);
+      target.freqCap = Math.max(0, Number($('#fFreqCap').value) || 0);
+      target.whitelist = Array.from(zoneWhite);
+      target.blacklist = Array.from(zoneBlack);
+      const oldBudget = target.budget || 0;
+      const delta = budget - oldBudget;
+      if(delta > 0){
+        if(delta > state.balance){ toast('Insufficient ad budget — add funds first'); return; }
+        state.balance = +(state.balance - delta).toFixed(2);
+        syncBalanceDelta('remove', delta);
+        pushTx('spend', 'Campaign budget increase · ' + name, -delta);
+      } else if(delta < 0){
+        state.balance = +(state.balance + (-delta)).toFixed(2);
+        syncBalanceDelta('add', -delta);
+        pushTx('topup', 'Campaign budget decrease · ' + name, -delta);
+      }
+      if((target.spend || 0) > target.budget){ target.spend = target.budget; }
+      editingCampaignId = null;
+      saveState();
+      updateBalanceDisplay();
+      renderCampaigns();
+      renderOverview();
+      updateCounts();
+      closeCampaignModal();
+      toast('Campaign updated');
+      return;
+    }
+  }
 
   const c = {
     id: uid('c'),
@@ -2812,6 +2965,8 @@ function bindEvents(){
     else if(btn.dataset.act === 'toggle') toggleCampaign(btn.dataset.id);
     else if(btn.dataset.act === 'optimize') toggleOptimize(btn.dataset.id);
     else if(btn.dataset.act === 'zones') openZoneBreakdown(btn.dataset.id);
+    else if(btn.dataset.act === 'copy') copyCampaign(btn.dataset.id);
+    else if(btn.dataset.act === 'edit') openEditCampaign(btn.dataset.id);
   };
   $('#campTable').addEventListener('click', onCampAction);
   $('#campCards').addEventListener('click', onCampAction);
