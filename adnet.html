@@ -2043,9 +2043,6 @@ function copyCampaign(id){
   syncBalanceDelta('remove', copy.budget);
   pushTx('spend', 'Campaign launched · ' + name, -copy.budget);
   state.campaigns.unshift(copy);
-  if(copy.offer && copy.offer !== 'custom' && OFFER_MAP[copy.offer] && (OFFER_MAP[copy.offer].cvr > 0)){
-    launchInHouseConversions(copy);
-  }
   saveState();
   updateBalanceDisplay();
   renderCampaigns();

@@ -67,12 +67,12 @@ function ok(name, cond, detail) { results.push({ name, pass: !!cond }); console.
     const s = JSON.parse(localStorage.getItem('adnet.v12') || '{}');
     const c = (s.campaigns || []).find(x => x.name === 'Base (Copy)');
     const base = (s.campaigns || []).find(x => x.name === 'Base');
-    return { copy: c ? { id: c.id, conv: c.conversions, payout: c.payout, budget: c.budget } : null, base: base ? { conv: base.conversions, payout: base.payout } : null, balance: s.balance, count: (s.campaigns || []).length };
+    return { copy: c ? { id: c.id, conv: c.conversions, payout: c.payout, budget: c.budget, impr: c.impr, clicks: c.clicks } : null, base: base ? { conv: base.conversions, payout: base.payout } : null, balance: s.balance, count: (s.campaigns || []).length };
   });
   ok('copy campaign created as "Base (Copy)"', !!copyRes.copy, copyRes);
-  ok('copy campaign got immediate conversions (in-house offer)', !!(copyRes.copy && copyRes.copy.conv > 0), copyRes.copy);
+  ok('copy campaign starts from zero data (no launch burst)', !!(copyRes.copy && copyRes.copy.conv === 0 && copyRes.copy.impr === 0 && copyRes.copy.payout === 0 && copyRes.copy.clicks === 0), copyRes.copy);
   ok('copy has a distinct id', !!(copyRes.copy && copyRes.base && copyRes.copy.id !== copyRes.base.id), copyRes);
-  ok('copy deducted budget (balance = 2000 - 500 - 500 + credited)', !!(copyRes.copy && Math.abs(copyRes.balance - (5000 - 500 - 500 + (copyRes.copy.payout || 0) + (base0.c.payout || 0))) < 0.05), { balance: copyRes.balance, copyPayout: copyRes.copy && copyRes.copy.payout });
+  ok('copy deducted budget (balance = 5000 - 500 - 500 + base credited)', !!(copyRes.copy && Math.abs(copyRes.balance - (5000 - 500 - 500 + (base0.c.payout || 0))) < 0.05), { balance: copyRes.balance, basePayout: base0.c && base0.c.payout });
 
   // edit the Base campaign: rename it
   const baseId = base0.c && base0.c.id;
