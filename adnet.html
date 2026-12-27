@@ -1981,9 +1981,20 @@ function toggleCampaign(id){
   renderBells();
   toast('Campaign ' + (c.status === 'active' ? 'activated' : 'paused'));
 }
+/* ============================================================
+   ZONE BREAKDOWN MODAL
+   ============================================================ */
+let zbCampaignId = null;
+function zoneToggleBtn(z, c){
+  const inWl = (c.whitelist || []).includes(z.id);
+  const label = inWl ? '⬇ Block' : '⬆ Allow';
+  const title = inWl ? 'Move to blacklist (block)' : 'Add to whitelist (allow)';
+  return `<button class="btn sm" data-act="zone-toggle" data-id="${esc(z.id)}" title="${title}">${label}</button>`;
+}
 function openZoneBreakdown(id){
   const c = state.campaigns.find(x => x.id === id);
   if(!c) return;
+  zbCampaignId = id;
   $('#zbTitle').textContent = 'Zone breakdown · ' + c.name;
   const zs = c.zoneStats || {};
   const rows = Object.keys(zs)
@@ -1996,7 +2007,7 @@ function openZoneBreakdown(id){
   if(!rows.length){
     html += '<div class="tx-empty">No zone delivery yet. Zones fill in as the campaign runs.</div>';
   } else {
-    html += `<div class="table-scroll"><table><thead><tr><th>Zone</th><th>Impr.</th><th>Clicks</th><th>CTR</th><th>Conv.</th><th>Spend</th></tr></thead><tbody>` +
+    html += `<div class="table-scroll"><table><thead><tr><th>Zone</th><th>Impr.</th><th>Clicks</th><th>CTR</th><th>Conv.</th><th>Spend</th><th>Action</th></tr></thead><tbody>` +
       rows.map(({ z, s }) => `<tr>
         <td><strong>${esc(z.name)}</strong></td>
         <td class="num">${fmtNum(s.impr || 0)}</td>
@@ -2004,11 +2015,30 @@ function openZoneBreakdown(id){
         <td class="num">${ctr(s.clicks || 0, s.impr || 0)}</td>
         <td class="num">${fmtNum(s.conv || 0)}</td>
         <td class="num">${money2(s.spend || 0)}</td>
+        <td>${zoneToggleBtn(z, c)}</td>
       </tr>`).join('') +
       '</tbody></table></div>';
   }
   $('#zbBody').innerHTML = html;
   $('#zbModal').classList.add('open');
+}
+function toggleZoneInCampaign(zid){
+  const c = state.campaigns.find(x => x.id === zbCampaignId);
+  if(!c) return;
+  const wl = (c.whitelist || []).filter(x => x !== zid);
+  const bl = (c.blacklist || []).filter(x => x !== zid);
+  if(c.whitelist.includes(zid)){
+    bl.push(zid);
+  } else {
+    wl.push(zid);
+  }
+  c.whitelist = wl;
+  c.blacklist = bl;
+  saveState();
+  renderCampaigns();
+  renderOverview();
+  openZoneBreakdown(zbCampaignId);
+  toast('Zone ' + (c.whitelist.includes(zid) ? 'allowed' : 'blocked'));
 }
 function toggleOptimize(id){
   const c = state.campaigns.find(x => x.id === id);
@@ -2934,6 +2964,11 @@ function bindEvents(){
   };
   $('#campTable').addEventListener('click', onCampAction);
   $('#campCards').addEventListener('click', onCampAction);
+  $('#zbModal').addEventListener('click', e => {
+    const btn = e.target.closest('button[data-act="zone-toggle"]');
+    if(!btn) return;
+    toggleZoneInCampaign(btn.dataset.id);
+  });
 
 
 

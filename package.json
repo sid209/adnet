@@ -14,7 +14,8 @@
     "test:copy-edit": "node test-copy-edit.js",
     "test:merge": "node test-merge-views.js",
     "test:pixel": "node test-pixel.js",
-    "test:pixel-edit": "node test-pixel-edit.js"
+    "test:pixel-edit": "node test-pixel-edit.js",
+    "test:zone": "node test-zone-toggle.js"
   },
   "engines": {
     "node": ">=18"
