@@ -46,7 +46,7 @@ function ok(name, cond, detail) { results.push({ name, pass: !!cond }); console.
   await wait(1000);
 
   // create 'Base' campaign (defaults: in-house offer, budget 500)
-  await page.click('#btnNewCampaign');
+  await page.click('#btnNewAd');
   await page.waitForSelector('#campModal.open');
   await page.fill('#fName', 'Base');
   await page.click('#btnSaveCampaign');

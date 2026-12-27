@@ -58,7 +58,7 @@ function ok(name, cond, detail) { results.push({ name, pass: !!cond }); console.
   await page.click('#amountPresets [data-amount="1000"]');
   await page.click('#btnConfirmBalance');
   await wait(1000);
-  await page.click('#btnNewCampaign');
+  await page.click('#btnNewAd');
   await page.waitForSelector('#campModal.open');
   await page.fill('#fName', 'Merge Test');
   await page.click('#btnSaveCampaign');
@@ -95,6 +95,26 @@ function ok(name, cond, detail) { results.push({ name, pass: !!cond }); console.
     return { exists: !!el, text: el ? el.innerText.replace(/\s+/g, ' ').trim() : null };
   });
   ok('Ad Campaigns nav item exists', adNavCheck.exists && adNavCheck.text && adNavCheck.text.includes('Ad Campaigns'), adNavCheck);
+
+  // separate create buttons per type; no in-modal type picker
+  const createBtns = await page.evaluate(() => ({
+    ad: !!document.getElementById('btnNewAd'),
+    email: !!document.getElementById('btnNewEmail'),
+    comment: !!document.getElementById('btnNewComment'),
+    noTypePicker: !document.querySelector('#ctypeRow')
+  }));
+  ok('separate create buttons for each campaign type', createBtns.ad && createBtns.email && createBtns.comment && createBtns.noTypePicker, createBtns);
+
+  // opening the email create flow fixes the type as email
+  await page.click('#btnNewEmail');
+  await page.waitForSelector('#campModal.open');
+  const emailModal = await page.evaluate(() => ({
+    title: document.querySelector('#campModal .modal-head h3').textContent,
+    emailTopicFieldVisible: getComputedStyle(document.querySelector('#emailTopicField')).display !== 'none',
+    networkFieldHidden: getComputedStyle(document.querySelector('#networkField')).display === 'none'
+  }));
+  ok('email create flow opens with email topic field', emailModal.title === 'New Email Marketing' && emailModal.emailTopicFieldVisible && emailModal.networkFieldHidden, emailModal);
+  await page.click('#campModal [data-close]');
 
   // clicking Ad nav keeps the ad campaign visible (type filter = ad)
   await page.click('.nav-item[data-view="ad"]');

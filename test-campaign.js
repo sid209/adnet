@@ -39,7 +39,7 @@ async function prepareContext(browser, opts = {}){
   await page.waitForTimeout(1500);
 
   // Minimum budget $30 enforcement
-  await page.click('#btnNewCampaign');
+  await page.click('#btnNewAd');
   await page.waitForSelector('#campModal.open');
   await page.fill('#fName', 'Too Small Budget');
   await page.fill('#fBudget', '29');

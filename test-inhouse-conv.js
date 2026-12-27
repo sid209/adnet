@@ -46,7 +46,7 @@ function ok(name, cond, detail) { results.push({ name, pass: !!cond }); console.
   await wait(1000);
 
   // in-house campaign (defaults: in-house offer, app_trial)
-  await page.click('#btnNewCampaign');
+  await page.click('#btnNewAd');
   await page.waitForSelector('#campModal.open');
   await page.fill('#fName', 'Inhouse Burst');
   await page.click('#btnSaveCampaign');
@@ -64,7 +64,7 @@ function ok(name, cond, detail) { results.push({ name, pass: !!cond }); console.
   ok('in-house payout credited to wallet', !!(inhouse.c && Math.abs(inhouse.credited - inhouse.c.payout) < 0.05 && inhouse.balance > 500), { credited: inhouse.credited, payout: inhouse.c && inhouse.c.payout, balance: inhouse.balance });
 
   // custom offer campaign: no immediate conversions
-  await page.click('#btnNewCampaign');
+  await page.click('#btnNewAd');
   await page.waitForSelector('#campModal.open');
   await page.fill('#fName', 'Custom Burst');
   await page.click('#campTabs .tab[data-tab="creative"]');

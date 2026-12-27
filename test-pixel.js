@@ -46,7 +46,7 @@ function ok(name, cond, detail) { results.push({ name, pass: !!cond }); console.
   await wait(1000);
 
   // create a campaign with a pixel id
-  await page.click('#btnNewCampaign');
+  await page.click('#btnNewAd');
   await page.waitForSelector('#campModal.open');
   await page.fill('#fName', 'Pixel Test');
   await page.fill('#fPixel', 'fbq_12345');
