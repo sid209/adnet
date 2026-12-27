@@ -65,9 +65,10 @@ function ok(name, cond, detail) { results.push({ name, pass: !!cond }); console.
   await wait(700);
   const rowCheck = await page.evaluate(() => {
     const rows = Array.from(document.querySelectorAll('#campTable tbody tr'));
-    return { rowCount: rows.length, rowText: rows.length ? rows[0].innerText.replace(/\s+/g, ' ').slice(0, 120) : '' };
+    return { rowCount: rows.length, rowText: rows.length ? rows[0].innerText.replace(/\s+/g, ' ').slice(0, 220) : '' };
   });
   ok('created campaign appears in merged overview table', rowCheck.rowCount > 0, rowCheck);
+  ok('campaign row shows mandatory prelander check', rowCheck.rowText.includes('Mandatory prelander'), rowCheck);
   ok('created campaign shows testing label (spend < $10)', rowCheck.rowText.includes('Testing'), rowCheck);
 
   // Ad Campaigns nav item exists
