@@ -71,6 +71,24 @@ function ok(name, cond, detail) { results.push({ name, pass: !!cond }); console.
   ok('campaign row shows mandatory prelander check', rowCheck.rowText.includes('Mandatory prelander'), rowCheck);
   ok('created campaign shows testing label (spend < $10)', rowCheck.rowText.includes('Testing'), rowCheck);
 
+  // action buttons moved below on the left (inside the campaign cell, under the meta line)
+  const actionsCheck = await page.evaluate(() => {
+    const tr = document.querySelector('#campTable tbody tr');
+    if(!tr) return null;
+    const firstTd = tr.querySelector('td:first-child');
+    const acts = firstTd ? firstTd.querySelector('.row-actions') : null;
+    const meta = firstTd ? firstTd.querySelector('.muted') : null;
+    return {
+      cells: tr.children.length,
+      headerCells: document.querySelectorAll('#campTable thead th').length,
+      inFirstCell: !!acts,
+      actionBtns: acts ? acts.querySelectorAll('button[data-act]').length : 0,
+      belowMeta: !!(acts && meta && (meta.compareDocumentPosition(acts) & Node.DOCUMENT_POSITION_FOLLOWING)),
+      lastCellHasActions: !!tr.querySelector('td:last-child button[data-act]')
+    };
+  });
+  ok('campaign row actions moved below-left in the campaign cell', actionsCheck && actionsCheck.inFirstCell && actionsCheck.actionBtns === 6 && actionsCheck.belowMeta && !actionsCheck.lastCellHasActions && actionsCheck.cells === 10 && actionsCheck.headerCells === 10, actionsCheck);
+
   // Ad Campaigns nav item exists
   const adNavCheck = await page.evaluate(() => {
     const el = document.querySelector('.nav-item[data-view="ad"]');
