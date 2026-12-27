@@ -868,8 +868,8 @@ label{display:block;font-size:11.5px;font-weight:600;color:var(--muted);margin-b
 
       <div class="row2">
         <div class="field">
-          <label>Campaign budget (USD) <span class="opt">— min $30</span></label>
-          <input type="number" id="fBudget" value="500" min="30">
+          <label>Campaign budget (USD) <span class="opt">— min $5</span></label>
+          <input type="number" id="fBudget" value="500" min="5">
           <div class="balance-hint" id="budgetBalanceHint"></div>
         </div>
         <div class="field">
@@ -1059,11 +1059,12 @@ label{display:block;font-size:11.5px;font-weight:600;color:var(--muted);margin-b
       <div class="field" style="margin-top:16px">
         <label>Amount to add</label>
         <div class="amount-presets" id="amountPresets">
+          <button type="button" class="amount-chip" data-amount="20">$20</button>
+          <button type="button" class="amount-chip" data-amount="50">$50</button>
           <button type="button" class="amount-chip" data-amount="100">$100</button>
           <button type="button" class="amount-chip" data-amount="500">$500</button>
           <button type="button" class="amount-chip" data-amount="1000">$1,000</button>
           <button type="button" class="amount-chip" data-amount="5000">$5,000</button>
-          <button type="button" class="amount-chip" data-amount="10000">$10,000</button>
         </div>
         <input type="number" id="fBalanceAmount" placeholder="Custom amount (USD)" min="1" step="1" style="margin-top:8px">
       </div>
@@ -2588,7 +2589,7 @@ function saveCampaign(){
   if(!name){ toast('Give your campaign a name'); return; }
   const budget = Math.max(0, Number($('#fBudget').value) || 0);
   if(budget <= 0){ toast('Set a campaign budget'); return; }
-  if(budget < 30){ toast('Minimum campaign budget is $30'); return; }
+  if(budget < 5){ toast('Minimum campaign budget is $5'); return; }
   if(!editingCampaignId && budget > state.balance){ toast('Insufficient ad budget — add funds first'); openBalanceModal(); return; }
   const format = $('#fFormat').value;
   const offerUrl = $('#fOfferUrl').value.trim();
