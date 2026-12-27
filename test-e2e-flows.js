@@ -61,7 +61,7 @@ function ok(name, cond, detail) { results.push({ name, pass: !!cond }); console.
 
   // 2) add balance
   await page.click('#btnAddBalance');
-  await page.click('#amountPresets [data-amount="5000"]');
+  await page.click('#amountPresets [data-amount="1000"]');
   await page.click('#btnConfirmBalance');
   await wait(1200);
 

@@ -41,7 +41,7 @@ function ok(name, cond, detail) { results.push({ name, pass: !!cond }); console.
 
   // add $2000
   await page.click('#btnAddBalance');
-  await page.click('#amountPresets [data-amount="5000"]');
+  await page.click('#amountPresets [data-amount="1000"]');
   await page.click('#btnConfirmBalance');
   await wait(1000);
 
@@ -72,7 +72,7 @@ function ok(name, cond, detail) { results.push({ name, pass: !!cond }); console.
   ok('copy campaign created as "Base (Copy)"', !!copyRes.copy, copyRes);
   ok('copy campaign starts from zero data (no launch burst)', !!(copyRes.copy && copyRes.copy.conv === 0 && copyRes.copy.impr === 0 && copyRes.copy.payout === 0 && copyRes.copy.clicks === 0), copyRes.copy);
   ok('copy has a distinct id', !!(copyRes.copy && copyRes.base && copyRes.copy.id !== copyRes.base.id), copyRes);
-  ok('copy deducted budget (balance = 5000 - 500 - 500 + base credited)', !!(copyRes.copy && Math.abs(copyRes.balance - (5000 - 500 - 500 + (base0.c.payout || 0))) < 0.05), { balance: copyRes.balance, basePayout: base0.c && base0.c.payout });
+  ok('copy deducted budget (balance = 1000 - 500 - 500 + base credited)', !!(copyRes.copy && Math.abs(copyRes.balance - (1000 - 500 - 500 + (base0.c.payout || 0))) < 0.05), { balance: copyRes.balance, basePayout: base0.c && base0.c.payout });
 
   // edit the Base campaign: rename it
   const baseId = base0.c && base0.c.id;

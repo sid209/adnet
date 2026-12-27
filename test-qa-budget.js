@@ -29,7 +29,7 @@ function ok(n, c, d) { console.log((c ? 'PASS ' : 'FAIL ') + n + (d !== undefine
   await page.waitForFunction(() => localStorage.getItem('adnet.deviceId'), null, { timeout: 8000 });
   await wait(800);
   await page.click('#btnAddBalance');
-  await page.click('#amountPresets [data-amount="5000"]');
+  await page.click('#amountPresets [data-amount="1000"]');
   await page.click('#btnConfirmBalance');
   await wait(1200);
   const getState = () => page.evaluate(() => { const s = JSON.parse(localStorage.getItem('adnet.v12')); return { balance: s.balance, budget: s.campaigns[0] ? s.campaigns[0].budget : null }; });

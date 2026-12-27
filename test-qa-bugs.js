@@ -30,7 +30,7 @@ function ok(n, c, d) { console.log((c ? 'PASS ' : 'BUG  ') + n + (d !== undefine
   await page.waitForFunction(() => localStorage.getItem('adnet.deviceId'), null, { timeout: 8000 });
   await wait(800);
   await page.click('#btnAddBalance');
-  await page.click('#amountPresets [data-amount="5000"]');
+  await page.click('#amountPresets [data-amount="1000"]');
   await page.click('#btnConfirmBalance');
   await wait(1000);
 
