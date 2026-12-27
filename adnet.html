@@ -900,6 +900,12 @@ label{display:block;font-size:11.5px;font-weight:600;color:var(--muted);margin-b
       </div>
 
       <div class="field">
+        <label>Tracking pixel ID <span class="opt">— optional</span></label>
+        <input type="text" id="fPixel" placeholder="e.g. fbq_XXXXXXXXXX">
+        <div class="balance-hint">Optional tracking pixel (Meta/Facebook pixel ID) for this campaign.</div>
+      </div>
+
+      <div class="field">
         <label>Bid model <span class="opt">— pick one</span></label>
         <div class="bid-row" id="bidRow">
           <button type="button" class="bid-btn on" data-bid="cpm">CPM</button>
@@ -1895,7 +1901,8 @@ function renderCampaigns(){
       + `<span class="bid-chip">⬚ ${eligibleZones(c).length} zone${eligibleZones(c).length === 1 ? '' : 's'}</span>`;
     const capped = (c.budget > 0 && c.spend >= c.budget) ? '<span class="muted" style="font-size:10.5px">⏸ budget reached</span>' : '';
     const optimize = c.autoOptimize ? '<span class="optimize-chip">⚡ Auto-optimize</span>' : '';
-    const meta = [ `<span>${esc(countrySummary(c))}</span>`, bid, optimize, offerChip, prelander, urlLine, capped ].filter(Boolean).join('<span>·</span>');
+    const pixelChip = c.pixel ? `<span class="bid-chip">📍 ${esc(c.pixel)}</span>` : '';
+    const meta = [ `<span>${esc(countrySummary(c))}</span>`, bid, optimize, offerChip, prelander, urlLine, capped, pixelChip ].filter(Boolean).join('<span>·</span>');
     return `<tr data-id="${c.id}">
       <td><strong>${esc(c.name)}</strong> <span class="pill ${c.status}" style="margin-left:6px">${c.status}</span>${c.approved ? '' : '<span class="pill rejected" style="margin-left:4px">rejected</span>'}<div class="muted" style="font-size:11px;margin-top:3px;display:flex;gap:6px;flex-wrap:wrap;align-items:center">${meta}</div></td>
       <td>${typeChip(c.campaignType)}</td>
@@ -1933,6 +1940,7 @@ function renderCampCards(list, all){
         ${net ? `<span class="bid-chip">${net.icon} ${esc(net.name)}</span>` : ''}
         ${topic ? `<span class="bid-chip">${topic.icon} ${esc(topic.name)}</span>` : ''}
         <span class="bid-chip">${c.bidModel === 'cpc' ? 'CPC ' + money2(c.cpc) : 'CPM ' + money2(c.cpm)}</span>
+        ${c.pixel ? `<span class="bid-chip">📍 ${esc(c.pixel)}</span>` : ''}
         <span class="bid-chip">⬚ ${eligibleZones(c).length}</span>
       </div>
       <div class="cc-metrics">
@@ -2066,6 +2074,7 @@ function openEditCampaign(id){
   $('#fHeadline').value = c.headline || '';
   $('#fBody').value = c.body || '';
   if(c.cta){ $('#fCta').value = c.cta; }
+  $('#fPixel').value = c.pixel || '';
   if($('#fCpmWrap').style.display !== 'none'){
     const def = defaultBidForFormat($('#fFormat').value);
     $('#fCpm').value = (Number(c.cpm) > 0 ? c.cpm : def.cpm).toFixed(2);
@@ -2580,6 +2589,7 @@ function saveCampaign(){
       target.network = (currentType === 'email') ? '' : currentNetwork;
       target.topic = (currentType === 'email') ? currentTopic : '';
       target.cta = $('#fCta').value;
+      target.pixel = ($('#fPixel').value.trim() || '');
       target.headline = headline;
       target.body = body;
       target.budget = budget;
@@ -2635,6 +2645,7 @@ function saveCampaign(){
     network: currentType === 'email' ? '' : currentNetwork,
     topic: currentType === 'email' ? currentTopic : '',
     cta: $('#fCta').value,
+    pixel: ($('#fPixel').value.trim() || ''),
     headline: $('#fHeadline').value.trim() || (offerDef ? offerDef.name + ' offer' : 'New campaign'),
     body: $('#fBody').value.trim() || 'Check out this offer.',
     budget,
