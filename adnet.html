@@ -1863,7 +1863,7 @@ function renderCampaigns(){
   );
   renderCampCards(list, all);
   if(!list.length){
-    tb.innerHTML = `<tr><td colspan="10" style="text-align:center;padding:44px;color:var(--muted)">No campaigns yet — click “New Campaign” to launch your first one.</td></tr>`;
+    tb.innerHTML = `<tr><td colspan="10" style="text-align:center;padding:44px;color:var(--muted)">No campaigns yet — create your first one using the buttons above.</td></tr>`;
     return;
   }
   tb.innerHTML = list.map(c => {
@@ -2088,6 +2088,8 @@ function copyCampaign(id){
 function openEditCampaign(id){
   const c = state.campaigns.find(x => x.id === id);
   if(!c) return;
+  const editTitle = $('#campModal .modal-head h3');
+  if(editTitle) editTitle.textContent = 'Edit ' + (CTYPE_MAP[c.campaignType] ? CTYPE_MAP[c.campaignType].name : 'Campaign');
   currentNetwork = NETWORKS.some(n => n.id === c.network) ? c.network : '';
   currentTopic = (c.topic && EMAIL_TOPIC_MAP[c.topic]) ? c.topic : '';
   setCampaignType(c.campaignType, c.format);
@@ -2549,6 +2551,7 @@ function openCampaignModal(type){
   $('#fHeadline').value = '';
   $('#fBody').value = '';
   $('#fOfferUrl').value = '';
+  $('#fPixel').value = '';
   $('#fBudget').value = '500';
   $('#fCta').value = 'Learn more';
   $('#fRevPerConv').value = '0';
@@ -2586,7 +2589,7 @@ function saveCampaign(){
   const budget = Math.max(0, Number($('#fBudget').value) || 0);
   if(budget <= 0){ toast('Set a campaign budget'); return; }
   if(budget < 30){ toast('Minimum campaign budget is $30'); return; }
-  if(budget > state.balance){ toast('Insufficient ad budget — add funds first'); openBalanceModal(); return; }
+  if(!editingCampaignId && budget > state.balance){ toast('Insufficient ad budget — add funds first'); openBalanceModal(); return; }
   const format = $('#fFormat').value;
   const offerUrl = $('#fOfferUrl').value.trim();
   if(offerMode === 'custom' && !offerUrl){ toast('Enter the custom offer URL'); return; }
@@ -2609,6 +2612,7 @@ function saveCampaign(){
   if(editingCampaignId){
     const target = state.campaigns.find(x => x.id === editingCampaignId);
     if(target){
+      const oldBudget = target.budget || 0;
       const headline = $('#fHeadline').value.trim() || (offerDef ? offerDef.name + ' offer' : 'New campaign');
       const body = $('#fBody').value.trim() || 'Check out this offer.';
       target.name = name;
@@ -2640,7 +2644,6 @@ function saveCampaign(){
       target.freqCap = Math.max(0, Number($('#fFreqCap').value) || 0);
       target.whitelist = Array.from(zoneWhite);
       target.blacklist = Array.from(zoneBlack);
-      const oldBudget = target.budget || 0;
       const delta = budget - oldBudget;
       if(delta > 0){
         if(delta > state.balance){ toast('Insufficient ad budget — add funds first'); return; }

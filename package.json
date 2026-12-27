@@ -15,7 +15,11 @@
     "test:merge": "node test-merge-views.js",
     "test:pixel": "node test-pixel.js",
     "test:pixel-edit": "node test-pixel-edit.js",
-    "test:zone": "node test-zone-toggle.js"
+    "test:zone": "node test-zone-toggle.js",
+    "test:e2e": "node test-e2e-flows.js",
+    "test:e2e-extra": "node test-e2e-extra.js",
+    "test:qa-bugs": "node test-qa-bugs.js",
+    "test:qa-budget": "node test-qa-budget.js"
   },
   "engines": {
     "node": ">=18"
