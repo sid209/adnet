@@ -68,6 +68,20 @@ function ok(name, cond, detail) { results.push({ name, pass: !!cond }); console.
     return { rowCount: rows.length, rowText: rows.length ? rows[0].innerText.replace(/\s+/g, ' ').slice(0, 120) : '' };
   });
   ok('created campaign appears in merged overview table', rowCheck.rowCount > 0, rowCheck);
+  ok('created campaign shows testing label (spend < $10)', rowCheck.rowText.includes('Testing'), rowCheck);
+
+  // Ad Campaigns nav item exists
+  const adNavCheck = await page.evaluate(() => {
+    const el = document.querySelector('.nav-item[data-view="ad"]');
+    return { exists: !!el, text: el ? el.innerText.replace(/\s+/g, ' ').trim() : null };
+  });
+  ok('Ad Campaigns nav item exists', adNavCheck.exists && adNavCheck.text && adNavCheck.text.includes('Ad Campaigns'), adNavCheck);
+
+  // clicking Ad nav keeps the ad campaign visible (type filter = ad)
+  await page.click('.nav-item[data-view="ad"]');
+  await page.waitForTimeout(400);
+  const adNavRows = await page.evaluate(() => Array.from(document.querySelectorAll('#campTable tbody tr')).map(r => r.innerText.replace(/\s+/g, ' ').slice(0, 40)));
+  ok('ad nav shows the ad campaign', adNavRows.length === 1 && adNavRows[0].includes('Merge Test'), adNavRows);
 
   // email/comment nav still works: filters the merged campaign list, overview stays active
   await page.click('.nav-item[data-view="email"]');
