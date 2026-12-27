@@ -114,7 +114,7 @@ function ok(name, cond, detail) { results.push({ name, pass: !!cond }); console.
   ok('three campaigns created', rows.length === 3, rows);
   ok('rows contain the three campaign names', rows.every(t => t.includes('Ad E2E') || t.includes('Email E2E') || t.includes('Comment E2E')), rows);
   ok('each row shows testing label', rows.every(t => t.toLowerCase().includes('testing')), rows);
-  ok('each row shows mandatory prelander', rows.every(t => t.toLowerCase().includes('mandatory prelander')), rows);
+  ok('each row shows prelander', rows.every(t => t.toLowerCase().includes('auto prelander attached')), rows);
 
   // 7) nav filtering
   await page.click('.nav-item[data-view="ad"]');

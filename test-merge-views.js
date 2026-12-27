@@ -68,7 +68,7 @@ function ok(name, cond, detail) { results.push({ name, pass: !!cond }); console.
     return { rowCount: rows.length, rowText: rows.length ? rows[0].innerText.replace(/\s+/g, ' ').slice(0, 220) : '' };
   });
   ok('created campaign appears in merged overview table', rowCheck.rowCount > 0, rowCheck);
-  ok('campaign row shows mandatory prelander check', rowCheck.rowText.includes('Mandatory prelander'), rowCheck);
+  ok('campaign row shows mandatory prelander check', rowCheck.rowText.includes('Auto Prelander attached'), rowCheck);
   ok('created campaign shows testing label (spend < $10)', rowCheck.rowText.includes('Testing'), rowCheck);
 
   // action buttons moved below on the left (inside the campaign cell, under the meta line)

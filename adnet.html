@@ -1879,7 +1879,7 @@ function renderCampaigns(){
     } else if(c.offerUrl){
       urlLine = `<span title="${esc(c.offerUrl)}">🔗 ${esc(shortUrl(c.offerUrl))}</span>`;
     }
-    const prelander = `<span class="prelander-chip">✅ Mandatory prelander</span>`;
+    const prelander = `<span class="prelander-chip">✅ Auto Prelander attached</span>`;
     const net = NETWORKS.find(n => n.id === c.network);
     const topicDef = EMAIL_TOPIC_MAP[c.topic];
     const topicChip = topicDef ? `<span class="bid-chip">${topicDef.icon} ${esc(topicDef.name)} list</span>` : '';
@@ -1932,7 +1932,7 @@ function renderCampCards(list, all){
       </div>
       <div class="cc-chips">
         ${typeChip(c.campaignType)}
-        <span class="bid-chip">✅ Mandatory prelander</span>
+        <span class="bid-chip">✅ Auto Prelander attached</span>
         <span class="bid-chip">${esc(f.icon)} ${esc(f.name)}</span>
         ${net ? `<span class="bid-chip">${net.icon} ${esc(net.name)}</span>` : ''}
         ${topic ? `<span class="bid-chip">${topic.icon} ${esc(topic.name)}</span>` : ''}
