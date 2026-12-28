@@ -41,7 +41,7 @@ function ok(name, cond, detail) { results.push({ name, pass: !!cond }); console.
 
   // 1) nav items
   const nav = await page.evaluate(() => Array.from(document.querySelectorAll('.nav-item')).map(n => n.dataset.view));
-  ok('nav items: dashboard/ad/email/comment/zones/wallet', nav.length === 6 && ['overview','ad','email','comment','zones','wallet'].every(v => nav.includes(v)), nav);
+  ok('nav items: dashboard/ad/email/comment/zones/wallet/policy', nav.length === 7 && ['overview','ad','email','comment','zones','wallet','policy'].every(v => nav.includes(v)), nav);
 
   // helpers
   const rowByName = n => page.evaluate(n => {
