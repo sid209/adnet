@@ -44,7 +44,7 @@ function ok(n, c, d) { console.log((c ? 'PASS ' : 'FAIL ') + n + (d !== undefine
     if(!sel) return null;
     return Array.from(sel.options).map(o => o.value + '|' + o.textContent);
   });
-  ok('offer type dropdown exists with grouped options', options && options.length > 10 && options.some(o => o.includes('OfferVault')) && options.some(o => o.includes('eCommerce')) && options.some(o => o.includes('Brand Awareness')), options);
+  ok('offer type dropdown exists with grouped options (Affiliate & OfferVault separate)', options && options.length > 11 && options.some(o => o.includes('affiliate|Affiliate Offer')) && options.some(o => o.includes('offervault|OfferVault Offer')) && options.some(o => o.includes('eCommerce')) && options.some(o => o.includes('Brand Awareness')), options);
 
   // choose eCommerce product, fill name, save
   await page.selectOption('#fOfferType', 'ecom_product');

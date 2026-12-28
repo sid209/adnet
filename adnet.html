@@ -976,8 +976,9 @@ label{display:block;font-size:11.5px;font-weight:600;color:var(--muted);margin-b
         <label>Offer type <span class="opt">— choose the kind of offer you are promoting</span></label>
         <select id="fOfferType">
           <option value="">Select an offer type…</option>
-          <optgroup label="OfferVault / Affiliate Networks">
-            <option value="affiliate">Affiliate Offer (OfferVault)</option>
+          <optgroup label="Affiliate Networks">
+            <option value="affiliate">Affiliate Offer</option>
+            <option value="offervault">OfferVault Offer</option>
             <option value="cpa">CPA Network Offers</option>
             <option value="network">Other Network Offers</option>
           </optgroup>
@@ -2444,7 +2445,8 @@ let selectedOfferType = '';
    OFFER TYPES
    ============================================================ */
 const OFFER_TYPES = {
-  affiliate:    { name:'Affiliate Offer (OfferVault)', hint:'Promote a third-party affiliate offer from OfferVault or your affiliate network.' },
+  affiliate:    { name:'Affiliate Offer', hint:'Promote a third-party affiliate offer from your affiliate network.' },
+  offervault:   { name:'OfferVault Offer', hint:'Promote an offer listed on OfferVault.' },
   cpa:          { name:'CPA Network Offers', hint:'Cost-per-action offers from CPA networks (form submits, app installs, trials).' },
   network:      { name:'Other Network Offers', hint:'Any other network offer — fill in the offer URL below.' },
   ecom_product: { name:'eCommerce Product', hint:'Physical or digital product sold through your store.' },
