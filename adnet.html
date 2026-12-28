@@ -973,6 +973,33 @@ label{display:block;font-size:11.5px;font-weight:600;color:var(--muted);margin-b
       </div>
 
       <div class="field">
+        <label>Offer type <span class="opt">— choose the kind of offer you are promoting</span></label>
+        <select id="fOfferType">
+          <option value="">Select an offer type…</option>
+          <optgroup label="OfferVault / Affiliate Networks">
+            <option value="affiliate">Affiliate Offer (OfferVault)</option>
+            <option value="cpa">CPA Network Offers</option>
+            <option value="network">Other Network Offers</option>
+          </optgroup>
+          <optgroup label="eCommerce">
+            <option value="ecom_product">eCommerce Product</option>
+            <option value="dropship">Dropshipping / Shopify Goods</option>
+            <option value="leadgen">Lead Generation / Forms</option>
+          </optgroup>
+          <optgroup label="Brand Awareness">
+            <option value="brand">Brand Awareness</option>
+            <option value="app_install">App Install / Mobile App</option>
+            <option value="content">Content &amp; Traffic</option>
+          </optgroup>
+          <optgroup label="Other">
+            <option value="lead">Lead Generation</option>
+            <option value="sweepstake">Sweepstakes &amp; Giveaways</option>
+          </optgroup>
+        </select>
+        <div class="balance-hint" id="offerTypeHint"></div>
+      </div>
+
+      <div class="field">
         <label>Offer <span class="opt">— choose an in-house offer or a custom offer</span></label>
         <div class="offer-mode-row" id="offerModeRow">
           <button type="button" class="offer-mode-btn on" data-offer-mode="inhouse">🏷️ In-house Offer</button>
@@ -1738,7 +1765,7 @@ function normalizeCampaign(c){
   const validNets = networksForFormat(format);
   const network = validNets.some(n => n.id === c.network) ? c.network : (validNets[0] ? validNets[0].id : '');
   const base = {
-    campaignType, format, conversions:0, payout:0, revPerConv:0, offer:'app_trial', topic:'',
+    campaignType, format, conversions:0, payout:0, revPerConv:0, offer:'app_trial', offerType:'', topic:'',
     offerUrl:'', rotatorUrls:[], prelander:true, autoOptimize:false, bidModel,
     cpm: def.cpm, cpc: def.cpc, approved:true, status:'active',
     budget:0, spend:0, impr:0, clicks:0,
@@ -1916,6 +1943,8 @@ function renderCampaigns(){
     const f = FORMAT_MAP[c.format] || { name:c.format, icon:'▤' };
     const o = OFFER_MAP[c.offer];
     const offerChip = o ? `<span class="offer-chip">${o.emoji} ${esc(o.name)} <span style="opacity:.75">· ${esc(o.type)}</span></span>` : '';
+    const offerTypeChip = c.offerType && offerTypeName(c.offerType)
+      ? `<span class="bid-chip">🏷️ ${esc(offerTypeName(c.offerType))}</span>` : '';
     let urlLine = '';
     if(c.rotatorUrls && c.rotatorUrls.length){
       urlLine = c.rotatorUrls.length > 1
@@ -1942,7 +1971,7 @@ function renderCampaigns(){
     const capped = (c.budget > 0 && c.spend >= c.budget) ? '<span class="muted" style="font-size:10.5px">⏸ budget reached</span>' : '';
     const optimize = c.autoOptimize ? '<span class="optimize-chip">⚡ Auto-optimize</span>' : '';
     const pixelChip = c.pixel ? `<span class="bid-chip">📍 ${esc(c.pixel)}</span>` : '';
-    const meta = [ `<span>${esc(countrySummary(c))}</span>`, bid, optimize, offerChip, prelander, urlLine, capped, pixelChip ].filter(Boolean).join('<span>·</span>');
+    const meta = [ `<span>${esc(countrySummary(c))}</span>`, bid, optimize, offerChip, offerTypeChip, prelander, urlLine, capped, pixelChip ].filter(Boolean).join('<span>·</span>');
     const actions = `<div class="row-actions"><button class="btn sm" data-act="zones" data-id="${c.id}" title="Zone breakdown">⬚</button> <button class="btn sm" data-act="optimize" data-id="${c.id}" title="${c.autoOptimize ? 'Disable' : 'Enable'} auto-optimize">⚡</button> <button class="btn sm" data-act="copy" data-id="${c.id}" title="Copy campaign">⧉</button> <button class="btn sm" data-act="edit" data-id="${c.id}" title="Edit campaign">✏️</button> <button class="btn sm" data-act="toggle" data-id="${c.id}">${c.status === 'active' ? 'Pause' : 'Activate'}</button> <button class="btn sm danger" data-act="delete" data-id="${c.id}">✕</button></div>`;
     return `<tr data-id="${c.id}">
       <td><strong>${esc(c.name)}</strong> <span class="pill ${c.status}" style="margin-left:6px">${c.status}</span>${isTestingPhase(c) ? '<span class="pill testing" style="margin-left:4px">testing</span>' : ''}${c.approved ? '' : '<span class="pill rejected" style="margin-left:4px">rejected</span>'}<div class="muted" style="font-size:11px;margin-top:3px;display:flex;gap:6px;flex-wrap:wrap;align-items:center">${meta}</div>${actions}</td>
@@ -1978,6 +2007,7 @@ function renderCampCards(list, all){
       <div class="cc-chips">
         ${typeChip(c.campaignType)}
         <span class="bid-chip">✅ Auto Prelander attached</span>
+        ${c.offerType && offerTypeName(c.offerType) ? `<span class="bid-chip">🏷️ ${esc(offerTypeName(c.offerType))}</span>` : ''}
         <span class="bid-chip">${esc(f.icon)} ${esc(f.name)}</span>
         ${net ? `<span class="bid-chip">${net.icon} ${esc(net.name)}</span>` : ''}
         ${topic ? `<span class="bid-chip">${topic.icon} ${esc(topic.name)}</span>` : ''}
@@ -2149,6 +2179,9 @@ function openEditCampaign(id){
   $('#fBody').value = c.body || '';
   if(c.cta){ $('#fCta').value = c.cta; }
   $('#fPixel').value = c.pixel || '';
+  const editOtSel = $('#fOfferType');
+  if(editOtSel){ editOtSel.value = c.offerType || ''; selectedOfferType = c.offerType || ''; }
+  updateOfferTypeHint();
   if($('#fCpmWrap').style.display !== 'none'){
     const def = defaultBidForFormat($('#fFormat').value);
     $('#fCpm').value = (Number(c.cpm) > 0 ? c.cpm : def.cpm).toFixed(2);
@@ -2405,6 +2438,34 @@ let currentNetwork = '';
 let currentTopic = '';
 let offerMode = 'inhouse';
 let lastInhouseOffer = 'app_trial';
+let selectedOfferType = '';
+
+/* ============================================================
+   OFFER TYPES
+   ============================================================ */
+const OFFER_TYPES = {
+  affiliate:    { name:'Affiliate Offer (OfferVault)', hint:'Promote a third-party affiliate offer from OfferVault or your affiliate network.' },
+  cpa:          { name:'CPA Network Offers', hint:'Cost-per-action offers from CPA networks (form submits, app installs, trials).' },
+  network:      { name:'Other Network Offers', hint:'Any other network offer — fill in the offer URL below.' },
+  ecom_product: { name:'eCommerce Product', hint:'Physical or digital product sold through your store.' },
+  dropship:     { name:'Dropshipping / Shopify Goods', hint:'Dropshipped or Shopify catalog products.' },
+  leadgen:      { name:'Lead Generation / Forms', hint:'Collect leads via forms or landing pages.' },
+  brand:        { name:'Brand Awareness', hint:'Brand awareness campaign — traffic and impressions to a brand page.' },
+  app_install:  { name:'App Install / Mobile App', hint:'Drive app installs for a mobile app.' },
+  content:      { name:'Content & Traffic', hint:'Promote content, articles, videos or newsletters.' },
+  lead:         { name:'Lead Generation', hint:'Lead generation campaigns for a lucky reader / list.' },
+  sweepstake:   { name:'Sweepstakes & Giveaways', hint:'Sweepstakes, giveaways and contest offers.' }
+};
+function offerTypeName(id){
+  return (OFFER_TYPES[id] && OFFER_TYPES[id].name) || '';
+}
+function updateOfferTypeHint(){
+  const el = $('#offerTypeHint');
+  const sel = $('#fOfferType');
+  if(!el || !sel) return;
+  const t = OFFER_TYPES[sel.value];
+  el.textContent = t ? t.hint : '';
+}
 let selectedOffer = 'app_trial';
 let autoOptimize = true;
 let zoneWhite = new Set();
@@ -2601,6 +2662,9 @@ function openCampaignModal(type){
   $('#fBudget').value = '10';
   $('#fCta').value = 'Learn more';
   $('#fRevPerConv').value = '0';
+  const otSel = $('#fOfferType');
+  if(otSel){ otSel.value = ''; selectedOfferType = ''; }
+  updateOfferTypeHint();
   setOfferMode('inhouse');
   currentNetwork = '';
   currentTopic = '';
@@ -2677,6 +2741,7 @@ function saveCampaign(){
       target.cpc = cpc;
       target.dailyBudget = dailyBudget;
       target.offer = offerId;
+      target.offerType = ($('#fOfferType') ? $('#fOfferType').value : '') || '';
       target.offerUrl = offerMode === 'custom' ? offerUrl : '';
       target.rotatorUrls = (offerMode === 'inhouse' && offerDef && offerDef.rotator) ? (offerDef.rotatorUrls || []) : [];
       target.prelander = true;
@@ -2731,6 +2796,7 @@ function saveCampaign(){
     cpm, cpc,
     dailyBudget,
     offer: offerId,
+    offerType: ($('#fOfferType') ? $('#fOfferType').value : '') || '',
     offerUrl: offerMode === 'custom' ? offerUrl : '',
     rotatorUrls: offerMode === 'inhouse' && offerDef && offerDef.rotator ? offerDef.rotatorUrls.slice() : [],
     prelander: true,
@@ -2941,6 +3007,13 @@ function bindEvents(){
     const b = e.target.closest('.offer-mode-btn');
     if(b) setOfferMode(b.dataset.offerMode);
   });
+  const offerTypeSel = $('#fOfferType');
+  if(offerTypeSel){
+    offerTypeSel.addEventListener('change', () => {
+      selectedOfferType = offerTypeSel.value;
+      updateOfferTypeHint();
+    });
+  }
   $('#offerList').addEventListener('click', e => {
     const row = e.target.closest('.offer-row[data-offer-id]');
     if(!row) return;

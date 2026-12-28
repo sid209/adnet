@@ -19,7 +19,8 @@
     "test:e2e": "node test-e2e-flows.js",
     "test:e2e-extra": "node test-e2e-extra.js",
     "test:qa-bugs": "node test-qa-bugs.js",
-    "test:qa-budget": "node test-qa-budget.js"
+    "test:qa-budget": "node test-qa-budget.js",
+    "test:offer-type": "node test-offer-type.js"
   },
   "engines": {
     "node": ">=18"
