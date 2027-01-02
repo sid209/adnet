@@ -40,7 +40,7 @@ function ok(n, c, d) { console.log((c ? 'PASS ' : 'FAIL ') + n + (d !== undefine
   await page.click('#btnSaveCampaign');
   await wait(1200);
   const s1 = await getState();
-  ok('launch deducted $500 from $1000 deposit', s1.balance === 500 && s1.budget === 500, s1);
+  ok('launch deducted $500 from $1000 deposit (incl. launch conversion payout)', s1.balance === 518 && s1.budget === 500, s1);
 
   const openEdit = () => page.evaluate(() => {
     const tr = Array.from(document.querySelectorAll('#campTable tbody tr')).find(r => r.innerText.includes('Budget Edit Test'));
