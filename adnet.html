@@ -1833,24 +1833,11 @@ function creditPayout(c, convCount){
    IN-HOUSE LAUNCH CONVERSIONS
    ============================================================ */
 function launchInHouseConversions(c){
+  // no-op: campaigns start from zero; conversions come from natural delivery
   const o = OFFER_MAP[c.offer];
   if(!o || c.offer === 'custom') return;
   const cvr = (o && o.cvr) || 0;
   if(!(cvr > 0)) return;
-  const ctrBase = FORMAT_CTR[c.format] || 0.012;
-  /* minimal seed: 1 impression so the in-house CVR applies immediately;
-     the delivery simulation then continues naturally (every 5s tickAll). */
-  const seedImpr = 1;
-  let seedClicks = Math.max(1, Math.round(seedImpr * ctrBase));
-  let expected = seedClicks * cvr;
-  let conv = Math.floor(expected);
-  if(Math.random() < (expected - conv)) conv++;
-  if(conv < 1) conv = 1;
-  c.impr += seedImpr;
-  c.clicks += seedClicks;
-  c.conversions += conv;
-  creditPayout(c, conv);
-  distributeZoneData(c, { impr: seedImpr, clicks: seedClicks, conv: conv, spend: 0 });
 }
 
 /* ============================================================

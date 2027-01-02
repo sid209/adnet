@@ -61,7 +61,8 @@ function ok(name, cond, detail) { results.push({ name, pass: !!cond }); console.
   // Minimal seed (1 impression/click/conversion) so every in-house offer
   // gets at least one conversion at launch; the delivery simulation then
   // produces additional conversions naturally (every 5s tickAll).
-  ok('in-house campaign gets launch conversion', !!(atLaunch.c && atLaunch.c.conv === 1 && atLaunch.c.clicks >= 1 && atLaunch.c.impr >= 1 && atLaunch.c.payout > 0), atLaunch.c);
+  // Conv = 0 at launch; conversions accumulate from natural delivery (tickAll, 5s interval)
+  ok('in-house campaign starts from zero conversions', !!(atLaunch.c && atLaunch.c.conv === 0 && atLaunch.c.clicks === 0 && atLaunch.c.impr === 0 && atLaunch.c.payout === 0), atLaunch.c);
 
   // Age the campaign and cheapen CPM so real delivery simulation produces conversions.
   await page.evaluate(() => {
