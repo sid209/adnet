@@ -2,7 +2,7 @@ const { spawn } = require('child_process');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const REPO = 'C:\\Users\\Siddharth Office\\Downloads\\ALL UG ADS NETWORK';
+const REPO = __dirname;
 const { chromium } = require(REPO + '\\node_modules\\playwright');
 const PORT = 8129;
 const BASE = 'http://127.0.0.1:' + PORT;
@@ -40,7 +40,7 @@ function ok(n, c, d) { console.log((c ? 'PASS ' : 'FAIL ') + n + (d !== undefine
   await page.click('#btnSaveCampaign');
   await wait(1200);
   const s1 = await getState();
-  ok('launch deducted $500 from $5000 (plus in-house payouts)', s1.balance <= 4518 && s1.balance >= 4500 && s1.budget === 500, s1);
+  ok('launch deducted $500 from $1000 deposit', s1.balance === 500 && s1.budget === 500, s1);
 
   const openEdit = () => page.evaluate(() => {
     const tr = Array.from(document.querySelectorAll('#campTable tbody tr')).find(r => r.innerText.includes('Budget Edit Test'));

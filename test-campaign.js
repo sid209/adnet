@@ -38,11 +38,11 @@ async function prepareContext(browser, opts = {}){
   await page.click('#btnConfirmBalance');
   await page.waitForTimeout(1500);
 
-  // Minimum budget $30 enforcement
+  // Minimum budget $10 enforcement
   await page.click('#btnNewAd');
   await page.waitForSelector('#campModal.open');
   await page.fill('#fName', 'Too Small Budget');
-  await page.fill('#fBudget', '29');
+  await page.fill('#fBudget', '9');
   await page.click('#btnSaveCampaign');
   await page.waitForTimeout(500);
   const minCheck = await page.evaluate(() => ({
@@ -119,7 +119,7 @@ async function prepareContext(browser, opts = {}){
     && Math.abs(convState.payout - convState.conv * 50) < 0.05
     && Math.abs(convState.balance - (900 + convState.credited)) < 0.05
     && acctAfter && Math.abs(acctAfter.balance - convState.balance) < 0.05;
-  const minBudgetEnforced = minCheck.modalOpen && minCheck.campaigns === 0 && /Minimum campaign budget is \$30/.test(minCheck.toast);
+  const minBudgetEnforced = minCheck.modalOpen && minCheck.campaigns === 0 && /Minimum campaign budget is \$10/.test(minCheck.toast);
   const revFieldSaved = launch.c && launch.c.revPerConv === 50 && /\/ conv/.test(launch.meta);
 
   const pass = minBudgetEnforced && revFieldSaved && persisted && increasing && progressed && domShowsProgress && walletSynced && revenueCredited && errors.length === 0;

@@ -2,7 +2,7 @@ const { spawn } = require('child_process');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const REPO = 'C:\\Users\\Siddharth Office\\Downloads\\ALL UG ADS NETWORK';
+const REPO = __dirname;
 const { chromium } = require(REPO + '\\node_modules\\playwright');
 
 const PORT = 8093;
@@ -52,13 +52,30 @@ function ok(name, cond, detail) { results.push({ name, pass: !!cond }); console.
   await page.click('#btnSaveCampaign');
   await wait(700);
 
+  const atLaunch = await page.evaluate(() => {
+    const s = JSON.parse(localStorage.getItem('adnet.v12') || '{}');
+    const c = (s.campaigns || []).find(x => x.name === 'Inhouse Burst');
+    return { c: c ? { offer: c.offer, conv: c.conversions, payout: c.payout, clicks: c.clicks, impr: c.impr, spend: c.spend } : null, credited: s.credited || 0, balance: s.balance };
+  });
+  ok('in-house campaign exists', !!atLaunch.c, atLaunch);
+  ok('in-house campaign starts from zero (no launch burst)', !!(atLaunch.c && atLaunch.c.conv === 0 && atLaunch.c.clicks === 0 && atLaunch.c.impr === 0 && atLaunch.c.payout === 0), atLaunch.c);
+
+  // Age the campaign and cheapen CPM so real delivery simulation produces conversions.
+  await page.evaluate(() => {
+    const s = JSON.parse(localStorage.getItem('adnet.v12') || '{}');
+    const c = (s.campaigns || []).find(x => x.name === 'Inhouse Burst');
+    if(c){ c.createdAt = Date.now() - 3600000; c.cpm = 0.001; }
+    localStorage.setItem('adnet.v12', JSON.stringify(s));
+  });
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await wait(8500);
+
   const inhouse = await page.evaluate(() => {
     const s = JSON.parse(localStorage.getItem('adnet.v12') || '{}');
     const c = (s.campaigns || []).find(x => x.name === 'Inhouse Burst');
     return { c: c ? { offer: c.offer, conv: c.conversions, payout: c.payout, clicks: c.clicks, impr: c.impr } : null, credited: s.credited || 0, balance: s.balance };
   });
-  ok('in-house campaign exists', !!inhouse.c, inhouse);
-  ok('in-house campaign got immediate conversions', !!(inhouse.c && inhouse.c.conv > 0), inhouse.c);
+  ok('in-house campaign converts through delivery', !!(inhouse.c && inhouse.c.conv > 0), inhouse.c);
   ok('in-house campaign payout = conv * offer payout', !!(inhouse.c && Math.abs(inhouse.c.payout - inhouse.c.conv * 18.00) < 0.05), inhouse.c);
   ok('in-house campaign has clicks and impressions', !!(inhouse.c && inhouse.c.clicks > 0 && inhouse.c.impr > 0), inhouse.c);
   ok('in-house payout credited to wallet', !!(inhouse.c && Math.abs(inhouse.credited - inhouse.c.payout) < 0.05 && inhouse.balance > 500), { credited: inhouse.credited, payout: inhouse.c && inhouse.c.payout, balance: inhouse.balance });

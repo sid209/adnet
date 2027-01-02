@@ -2,7 +2,7 @@ const { spawn } = require('child_process');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const REPO = 'C:\\Users\\Siddharth Office\\Downloads\\ALL UG ADS NETWORK';
+const REPO = __dirname;
 const { chromium } = require(REPO + '\\node_modules\\playwright');
 
 const PORT = 8094;
@@ -39,7 +39,7 @@ function ok(name, cond, detail) { results.push({ name, pass: !!cond }); console.
   await page.waitForFunction(() => localStorage.getItem('adnet.deviceId'), null, { timeout: 8000 });
   await wait(500);
 
-  // add $2000
+  // add $1000
   await page.click('#btnAddBalance');
   await page.click('#amountPresets [data-amount="1000"]');
   await page.click('#btnConfirmBalance');
@@ -58,7 +58,7 @@ function ok(name, cond, detail) { results.push({ name, pass: !!cond }); console.
     return { c: c ? { id: c.id, conv: c.conversions, payout: c.payout, impr: c.impr } : null, balance: s.balance };
   });
   ok('base campaign exists', !!base0.c, base0);
-  ok('base campaign has immediate conversions', !!(base0.c && base0.c.conv > 0), base0.c);
+  ok('base campaign starts from zero data', !!(base0.c && base0.c.conv === 0 && base0.c.impr === 0 && base0.c.payout === 0), base0.c);
 
   // copy the Base campaign
   await page.click('#campTable button[data-act="copy"]');

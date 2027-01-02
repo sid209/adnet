@@ -2,7 +2,7 @@ const { spawn } = require('child_process');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const REPO = 'C:\\Users\\Siddharth Office\\Downloads\\ALL UG ADS NETWORK';
+const REPO = __dirname;
 const { chromium } = require(REPO + '\\node_modules\\playwright');
 
 const PORT = 8098;

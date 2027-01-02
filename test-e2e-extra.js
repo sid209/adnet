@@ -2,7 +2,7 @@ const { spawn } = require('child_process');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const REPO = 'C:\\Users\\Siddharth Office\\Downloads\\ALL UG ADS NETWORK';
+const REPO = __dirname;
 const { chromium } = require(REPO + '\\node_modules\\playwright');
 
 const PORT = 8125;
@@ -39,24 +39,44 @@ function ok(name, cond, detail) { results.push({ name, pass: !!cond }); console.
   await page.waitForFunction(() => localStorage.getItem('adnet.deviceId'), null, { timeout: 8000 });
   await wait(800);
 
-  // add $5000
+  // 0) minimum deposit $80
+  await page.click('#btnAddBalance');
+  await page.fill('#fBalanceAmount', '50');
+  await page.click('#btnConfirmBalance');
+  await wait(400);
+  const lowDeposit = await page.evaluate(() => ({
+    modalOpen: document.querySelector('#balanceModal').classList.contains('open'),
+    balance: (JSON.parse(localStorage.getItem('adnet.v12') || '{}').balance) || 0,
+    toast: document.querySelector('#toasts') ? document.querySelector('#toasts').innerText : ''
+  }));
+  ok('min deposit $80 enforced', lowDeposit.modalOpen && lowDeposit.balance === 0 && /Minimum deposit is \$80/.test(lowDeposit.toast), lowDeposit);
+  await page.fill('#fBalanceAmount', '80');
+  await page.click('#btnConfirmBalance');
+  await wait(600);
+  const atDeposit = await page.evaluate(() => ({
+    modalOpen: document.querySelector('#balanceModal').classList.contains('open'),
+    balance: (JSON.parse(localStorage.getItem('adnet.v12') || '{}').balance) || 0
+  }));
+  ok('deposit of $80 accepted', !atDeposit.modalOpen && atDeposit.balance === 80, atDeposit);
+
+  // add another $1000
   await page.click('#btnAddBalance');
   await page.click('#amountPresets [data-amount="1000"]');
   await page.click('#btnConfirmBalance');
   await wait(1000);
 
-  // 1) min budget validation
+  // 1) min budget validation (minimum is $10)
   await page.click('#btnNewAd');
   await page.waitForSelector('#campModal.open');
   await page.fill('#fName', 'Low Budget');
-  await page.fill('#fBudget', '10');
+  await page.fill('#fBudget', '9');
   await page.click('#btnSaveCampaign');
   await wait(400);
   const lowBudget = await page.evaluate(() => ({
     modalOpen: !!document.querySelector('#campModal.open'),
     toast: document.querySelector('#toasts') ? document.querySelector('#toasts').innerText : ''
   }));
-  ok('min budget $30 enforced', lowBudget.modalOpen && lowBudget.toast.includes('Minimum campaign budget'), lowBudget);
+  ok('min budget $10 enforced', lowBudget.modalOpen && lowBudget.toast.includes('Minimum campaign budget'), lowBudget);
   await page.fill('#fBudget', '500');
 
   // 2) modal tabs: creative / targeting / zones

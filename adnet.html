@@ -822,7 +822,7 @@ label{display:block;font-size:11.5px;font-weight:600;color:var(--muted);margin-b
       <div class="card">
         <div class="card-h"><h3>Minimum budgets</h3><span class="sub">Minimum spend requirements</span></div>
         <p style="font-size:13px;color:var(--muted);line-height:1.5">
-          Campaigns require a minimum budget of <b>$5</b>. Deposit presets start at $20.
+          Campaigns require a minimum budget of <b>$10</b>. The minimum deposit is <b>$80</b>, and deposit presets start at $80.
         </p>
       </div>
       <div class="card">
@@ -914,8 +914,8 @@ label{display:block;font-size:11.5px;font-weight:600;color:var(--muted);margin-b
 
       <div class="row2">
         <div class="field">
-          <label>Campaign budget (USD) <span class="opt">— min $5</span></label>
-          <input type="number" id="fBudget" value="10" min="5">
+          <label>Campaign budget (USD) <span class="opt">— min $10</span></label>
+          <input type="number" id="fBudget" value="10" min="10">
           <div class="balance-hint" id="budgetBalanceHint"></div>
         </div>
         <div class="field">
@@ -1131,15 +1131,15 @@ label{display:block;font-size:11.5px;font-weight:600;color:var(--muted);margin-b
         <div class="bc-amount" id="balanceModalCurrent">$0</div>
       </div>
       <div class="field" style="margin-top:16px">
-        <label>Amount to add</label>
+        <label>Amount to add <span class="opt">— min $80</span></label>
         <div class="amount-presets" id="amountPresets">
-          <button type="button" class="amount-chip" data-amount="20">$20</button>
-          <button type="button" class="amount-chip" data-amount="50">$50</button>
+          <button type="button" class="amount-chip" data-amount="80">$80</button>
           <button type="button" class="amount-chip" data-amount="100">$100</button>
+          <button type="button" class="amount-chip" data-amount="250">$250</button>
           <button type="button" class="amount-chip" data-amount="500">$500</button>
           <button type="button" class="amount-chip" data-amount="1000">$1,000</button>
         </div>
-        <input type="number" id="fBalanceAmount" placeholder="Custom amount (USD)" min="1" step="1" style="margin-top:8px">
+        <input type="number" id="fBalanceAmount" placeholder="Custom amount (USD)" min="80" step="1" style="margin-top:8px">
       </div>
       <div class="field">
         <label>Payment method</label>
@@ -1150,7 +1150,7 @@ label{display:block;font-size:11.5px;font-weight:600;color:var(--muted);margin-b
           <option value="crypto">₿ Crypto (USDT)</option>
         </select>
       </div>
-      <div class="balance-note">Funds are added instantly to your AdNet ad budget and used to launch campaigns. No real payment is processed in this demo.</div>
+      <div class="balance-note">Minimum deposit is $80. Funds are added instantly to your AdNet ad budget and used to launch campaigns. No real payment is processed in this demo.</div>
     </div>
     <div class="modal-foot">
       <button class="btn ghost" data-close-balance>Cancel</button>
@@ -1752,6 +1752,8 @@ const WORLDWIDE = 'Worldwide';
    ============================================================ */
 const KEY = 'adnet.v12';
 const START_BALANCE = 0;
+const MIN_CAMPAIGN_BUDGET = 10;
+const MIN_DEPOSIT = 80;
 let state;
 
 function defaultState(){
@@ -1833,26 +1835,10 @@ function creditPayout(c, convCount){
 
 /* ============================================================
    IN-HOUSE LAUNCH CONVERSIONS
+   Campaigns always start from zero: no delivery burst is seeded at
+   launch. In-house offers still convert through the delivery
+   simulation, which applies the offer's CVR on real clicks.
    ============================================================ */
-function launchInHouseConversions(c){
-  const o = OFFER_MAP[c.offer];
-  if(!o || c.offer === 'custom') return;
-  const cvr = (o && o.cvr) || 0;
-  if(!(cvr > 0)) return;
-  const ctrBase = FORMAT_CTR[c.format] || 0.012;
-  /* seed a small burst of delivery so the in-house CVR applies immediately */
-  const seedImpr = 100;
-  let seedClicks = Math.max(25, Math.round(seedImpr * ctrBase));
-  let expected = seedClicks * cvr;
-  let conv = Math.floor(expected);
-  if(Math.random() < (expected - conv)) conv++;
-  if(conv < 1) conv = 1;
-  c.impr += seedImpr;
-  c.clicks += seedClicks;
-  c.conversions += conv;
-  creditPayout(c, conv);
-  distributeZoneData(c, { impr: seedImpr, clicks: seedClicks, conv: conv, spend: 0 });
-}
 
 /* ============================================================
    BALANCE
@@ -1883,6 +1869,7 @@ function addBalance(){
   const custom = Number($('#fBalanceAmount').value) || 0;
   const amount = custom > 0 ? custom : selectedAmount;
   if(!amount || amount <= 0){ toast('Enter an amount to add'); return; }
+  if(amount < MIN_DEPOSIT){ toast('Minimum deposit is ' + money(MIN_DEPOSIT)); return; }
   state.balance += Math.round(amount);
   syncBalanceDelta('add', Math.round(amount));
   pushTx('deposit', 'Balance top-up', Math.round(amount));
@@ -2058,15 +2045,21 @@ function openZoneBreakdown(id){
   zbCampaignId = id;
   $('#zbTitle').textContent = 'Zone breakdown · ' + c.name;
   const zs = c.zoneStats || {};
-  const rows = Object.keys(zs)
+  const delivered = Object.keys(zs)
     .map(zid => ({ z: state.zones.find(x => x.id === zid), s: zs[zid] }))
     .filter(r => r.z && (r.s.impr || 0) > 0)
     .sort((a, b) => b.s.impr - a.s.impr);
+  /* Before any delivery, still list the campaign's eligible zones so allow/block works from the start. */
+  const rows = delivered.length ? delivered
+    : eligibleZones(c).map(z => ({ z, s: zs[z.id] || { impr:0, clicks:0, conv:0, spend:0 } }));
   const wl = (c.whitelist || []).length;
   const bl = (c.blacklist || []).length;
   let html = `<div class="balance-hint" style="margin-bottom:12px">⬚ ${eligibleZones(c).length} eligible zones · ✅ ${wl} whitelisted · 🚫 ${bl} blocked</div>`;
+  if(!delivered.length){
+    html += '<div class="balance-hint" style="margin-bottom:10px">No zone delivery yet — zones fill in as the campaign runs. You can still allow or block zones below.</div>';
+  }
   if(!rows.length){
-    html += '<div class="tx-empty">No zone delivery yet. Zones fill in as the campaign runs.</div>';
+    html += '<div class="tx-empty">No eligible zones.</div>';
   } else {
     html += `<div class="table-scroll"><table><thead><tr><th>Zone</th><th>Impr.</th><th>Clicks</th><th>CTR</th><th>Conv.</th><th>Spend</th><th>Action</th></tr></thead><tbody>` +
       rows.map(({ z, s }) => `<tr>
@@ -2700,7 +2693,7 @@ function saveCampaign(){
   if(!name){ toast('Give your campaign a name'); return; }
   const budget = Math.max(0, Number($('#fBudget').value) || 0);
   if(budget <= 0){ toast('Set a campaign budget'); return; }
-  if(budget < 5){ toast('Minimum campaign budget is $5'); return; }
+  if(budget < MIN_CAMPAIGN_BUDGET){ toast('Minimum campaign budget is ' + money(MIN_CAMPAIGN_BUDGET)); return; }
   if(!editingCampaignId && budget > state.balance){ toast('Insufficient ad budget — add funds first'); openBalanceModal(); return; }
   const format = $('#fFormat').value;
   const offerUrl = $('#fOfferUrl').value.trim();
@@ -2815,7 +2808,7 @@ function saveCampaign(){
     daySpend: 0, dayKey: '',
     approved: true,
     status: 'active',
-    spend: 0, impr: 0, clicks: 0, conversions: 0,
+    spend: 0, impr: 0, clicks: 0, conversions: 0, payout: 0,
     createdAt: Date.now()
   };
 
@@ -2824,9 +2817,6 @@ function saveCampaign(){
   pushTx('spend', 'Campaign launched · ' + name, -budget);
 
   state.campaigns.unshift(c);
-  if(offerMode === 'inhouse' && c.offer && c.offer !== 'custom'){
-    launchInHouseConversions(c);
-  }
   saveState();
   updateBalanceDisplay();
   renderCampaigns();
