@@ -787,10 +787,6 @@ label{display:block;font-size:11.5px;font-weight:600;color:var(--muted);margin-b
       </div>
       <div class="stat-grid" id="walletStats" style="margin-top:16px"></div>
       <div class="card">
-        <div class="card-h"><h3>Transactions</h3><span class="sub">Recent wallet activity</span></div>
-        <div id="txList"></div>
-      </div>
-      <div class="card">
         <div class="card-h"><h3>Device &amp; session</h3><span class="sub">This browser</span></div>
         <div class="id-grid">
           <div><span class="id-k">IP address</span><span class="id-v js-ip">detecting…</span></div>
@@ -2228,31 +2224,7 @@ let campSearch = '';
 function renderWallet(){
   $('#walletBalance').textContent = money(state.balance);
   $('#walletCredited').textContent = money(state.credited || 0);
-  const tx = state.tx || [];
-  const added = tx.filter(t => t.kind === 'deposit').reduce((s, t) => s + t.amount, 0);
-  const spent = tx.filter(t => t.kind === 'spend').reduce((s, t) => s + Math.abs(t.amount), 0);
-  const stats = [
-    { k:'Total added', v:money(added), d:'wallet top-ups' },
-    { k:'Total spent', v:money2(spent), d:'campaign launches' }
-  ];
-  $('#walletStats').innerHTML = stats.map(s =>
-    `<div class="stat ${s.cls || ''}"><div class="k">${esc(s.k)}</div><div class="v">${esc(s.v)}</div><div class="d">◦ ${esc(s.d)}</div></div>`
-  ).join('');
-  const list = $('#txList');
-  if(!tx.length){
-    list.innerHTML = '<div class="tx-empty">No transactions yet. Add funds or launch a campaign.</div>';
-    return;
-  }
-  list.innerHTML = tx.map(t => {
-    const pos = t.amount > 0;
-    const ico = t.kind === 'deposit' ? '⬆' : t.kind === 'refund' ? '↩' : '⬇';
-    const when = new Date(t.ts).toLocaleString(undefined, { month:'short', day:'numeric', hour:'2-digit', minute:'2-digit' });
-    return `<div class="tx-row">
-      <div class="tx-ico">${ico}</div>
-      <div class="tx-main"><div class="tx-label">${esc(t.label)}</div><div class="tx-date">${esc(when)}</div></div>
-      <div class="tx-amt ${pos ? 'pos' : 'neg'}">${pos ? '+' : '−'}${money(Math.abs(t.amount))}</div>
-    </div>`;
-  }).join('');
+  // Transactions card removed per UX cleanup
 }
 
 /* ============================================================
